@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "OutboundReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/gold-layer/outbound-role/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "OutboundReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/gold-layer/outbound-role/nonprod-test/arn"
+  }
+]

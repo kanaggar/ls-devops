@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "GlueScriptsBucketNameParameterName",
+    "ParameterValue": "/s3/glue/scripts/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "GlueScriptsBucketArnParameterName",
+    "ParameterValue": "/s3/glue/scripts/nonprod-test/arn"
+  }
+]

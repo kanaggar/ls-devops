@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-nonprod-test-sm-redshift-etl-user"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-nonprod-test-redshift"
+  },
+  {
+    "ParameterKey": "JdbcConnectionUrl",
+    "ParameterValue": "/redshift/nonprod-test/jdbc-connection-url"
+  },
+  {
+    "ParameterKey": "PrivateSubnetId",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az1/id"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/nonprod-test/id"
+  }
+]

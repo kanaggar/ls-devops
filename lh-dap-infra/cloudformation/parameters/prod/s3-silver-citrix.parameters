@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "BronzeCitrixBucketNameParameterName",
+    "ParameterValue": "/s3/silver-layer/citrix/prod/name"
+  },
+  {
+    "ParameterKey": "BronzeCitrixBucketArnParameterName",
+    "ParameterValue": "/s3/silver-layer/citrix/prod/arn"
+  }
+]

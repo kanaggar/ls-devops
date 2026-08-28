@@ -1,0 +1,260 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"WF to E2E flow the Navlin rebates data into GtN",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+	   "MyGlueWorkflowRebates":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-jde-navlin-rebates-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	   "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-navlin_eversana_rebates_pipeline_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(05 10 * * ? *)",
+            "StartOnCreation": true,
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-jde-navlin-rebates-pipeline-success-notification-start"}
+               }
+            ]
+         }
+      },
+	   "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name":{"Fn::Sub": "lh-${Environment}-${DataProductName}-start_navlin-rebates_pipeline_scheduled"},
+            "Type": "CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-jde-navlin-rebates-pipeline-success-notification-start"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-navlin-eversana-rebates"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_raw_navlin-rebates_fetch_gj_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-navlin-eversana-rebates"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-jde-navlin-eversana-rebates"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger2"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_navlin-rebates_processing_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-jde-navlin-eversana-rebates"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-navlin-eversana-rebates"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger3"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_navlin-rebate_details_rds_upsert"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-navlin-eversana-rebates"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-navlin-rebate-details-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_rebate_pct_master_rds_upsert_navlin"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-navlin-rebate-details-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-rebate-pct-build-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger6":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger5"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mco_rebate_data_modeln_view_temp_reload_navlin"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-rebate-pct-build-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-rebate-data-modeln-view-temp-reload"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger7":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger6"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mco_splits_n_rebate_pct_master_upserts_navlin"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-rebate-data-modeln-view-temp-reload"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-splits-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger8":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger7"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_rds_temp_load_navlin-rebates_completion"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-splits-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRebates"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-jde-navlin-rebates-pipeline-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

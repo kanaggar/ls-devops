@@ -1,0 +1,34 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "VpcCIDR",
+    "ParameterValue": "10.24.0.0/21"
+  },
+  {
+    "ParameterKey": "PublicSubnet1CIDR",
+    "ParameterValue": "10.24.0.0/24"
+  },
+  {
+    "ParameterKey": "PublicSubnet2CIDR",
+    "ParameterValue": "10.24.1.0/24"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1CIDR",
+    "ParameterValue": "10.24.2.0/24"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2CIDR",
+    "ParameterValue": "10.24.3.0/24"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1CIDR",
+    "ParameterValue": "10.24.4.0/24"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet2CIDR",
+    "ParameterValue": "10.24.5.0/24"
+  }
+]

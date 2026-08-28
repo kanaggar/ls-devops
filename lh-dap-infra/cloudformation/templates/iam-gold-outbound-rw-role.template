@@ -1,0 +1,204 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: IAM role that allows notifications to be sent from AWS Glue jobs
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  Layer:
+    Type: String
+    Description: The application SDLC environment
+    Default: gold
+    AllowedValues:
+    - bronze
+    - silver
+    - gold
+
+  GoldOutboundBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The S3 gold layer outbound bucket ARN
+    Default: /s3/gold-layer/outbound/nonprod/arn
+
+  OutboundReadWriteRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the gold layer outbound role name
+    Default: /iam/gold-layer/outbound-rw-role/nonprod/name
+
+  OutboundReadWriteRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the gold layer outbound role ARN
+    Default: /iam/gold-layer/outbound-rw-role/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  OutboundReadWriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-${Layer}-outbound-iam-rw-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to gold layer outbound data
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: AWSGlueServicePolicyCustom
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+            - Effect: Allow
+              Action:
+              - glue:*
+              - iam:ListRolePolicies
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - cloudwatch:PutMetricData
+              Resource: "*"
+            - Effect: Allow
+              Action:
+              - secretsmanager:GetSecretValue
+              Resource:
+              - arn:aws:secretsmanager:*:*:secret:lh*sm*
+            - Effect: Allow
+              Action:
+              - s3:GetBucketLocation
+              - s3:ListBucket
+              - s3:ListAllMyBuckets
+              - s3:GetBucketAcl
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+              Resource:
+              - arn:aws:s3:::lh*gj-script*
+              - arn:aws:s3:::lh*gj-script*/*
+              - arn:aws:s3:::lh*temp*
+              - arn:aws:s3:::lh*temp*/*
+              - arn:aws:s3:::lh*outbound*
+              - arn:aws:s3:::lh*outbound*/*
+              - arn:aws:s3:::lh*silver*
+              - arn:aws:s3:::lh*silver*/*
+              - arn:aws:s3:::lh*gj-logs*
+              - arn:aws:s3:::lh*gj-logs*/*
+              - !Ref GoldOutboundBucketArn
+            - Effect: Allow
+              Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              Resource:
+              - arn:aws:logs:*:*:/aws-glue/*
+            - Effect: Allow
+              Action:
+              - dynamodb:BatchGet*
+              - dynamodb:DescribeStream
+              - dynamodb:CreateTable
+              - dynamodb:DescribeTable
+              - dynamodb:Get*
+              - dynamodb:List*
+              - dynamodb:Query
+              - dynamodb:Scan
+              - dynamodb:BatchWriteItem
+              - dynamodb:Delete*
+              - dynamodb:Update*
+              - dynamodb:PutItem
+              - dynamodb:DescribeReservedCapacity
+              - dynamodb:DescribeLimits
+              - dynamodb:DescribeTimeToLive
+              Resource:
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-data-pipeline-config
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-execution-log
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-gtn-data-pipeline-config
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-gtn-execution-log
+            - Effect: Allow
+              Action:
+              - sns:ListTopics
+              Resource:
+              - arn:aws:sns:*:*:*
+            - Effect: Allow
+              Action:
+              - sns:Publish
+              Resource:
+              - arn:aws:sns:*:*:lh-*-sns-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-topic-success
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-success
+            - Effect: Allow
+              Action:
+              - ssm:GetParameters
+              - ssm:GetParameter
+              Resource:
+              - arn:aws:ssm:*:*:parameter/redshift/*/*
+              - arn:aws:ssm:*:*:parameter/rds/*/*
+        - PolicyName: AWSSESServicePolicyCustom
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - ses:SendEmail
+                  - ses:SendRawEmail
+                Resource:
+                  - arn:aws:ses:*:*:identity/*@lifescan.com
+                  - arn:aws:ses:*:*:identity/*@spic.co.jp
+              - Effect: Allow
+                Action:
+                  - ses:ListVerifiedEmailAddresses
+                  - ses:VerifyEmailAddress
+                Resource: "*"
+
+  OutboundReadWriteRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer outbound role name
+      Name: !Ref OutboundReadWriteRoleNameParameterName
+      Value: !Sub lh-${Environment}-${Layer}-outbound-iam-rw-role
+      Tags:
+        Name: !Ref OutboundReadWriteRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  OutboundReadWriteRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer outbound role ARN
+      Name: !Ref OutboundReadWriteRoleArnParameterName
+      Value: !GetAtt OutboundReadWriteRole.Arn
+      Tags:
+        Name: !Ref OutboundReadWriteRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Gold layer outbound role name
+    Value: !GetAtt OutboundReadWriteRole.Arn
+
+  RoleName:
+    Description: Gold layer outbound role ARN
+    Value: !Ref OutboundReadWriteRole

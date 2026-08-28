@@ -1,0 +1,272 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-pppp-symphony-trx-pipeline-prod-test
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Parallel",
+          "States": {
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_product",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_product": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_product-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_product"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_product": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_product-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_product"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_product": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_product-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref01",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref01": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_planxref_01-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref01"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref01": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_planxref_01-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref01"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref01": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_planxref_01-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref02",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref02": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_planxref_02-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref02"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref02": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_planxref_02-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref02"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_planxref02": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_planxref_02-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_demo",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_demo": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_demo-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_demo"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_demo": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_demo-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_demo"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_demo": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_demo-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_ctrl",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_ctrl": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_ctrl-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_ctrl"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_ctrl": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_ctrl-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_ctrl"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_ctrl": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_ctrl-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_data",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx_data": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_data-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_data"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx_data": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_data-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_data"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx_data": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx",
+                        "Arguments": {
+                          "--config_key": "sftp-symphony_trx_data-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "redshift-product-map-symphony-proc-call"
+            },
+            "redshift-product-map-symphony-proc-call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-product-map-symphony-proc-call"
+                }
+              },
+              "End": true
+            }
+          }
+        }

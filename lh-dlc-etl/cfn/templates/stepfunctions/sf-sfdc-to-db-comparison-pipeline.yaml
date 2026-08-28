@@ -1,0 +1,355 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFDC_TO_DB)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-sfdc-to-db-comparison-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "redshift_dm_contact_t_extn_usa",
+              "States": {
+                "redshift_dm_contact_t_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_contact_t_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_account_t_extn_usa"
+                },
+                "redshift_dm_account_t_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_account_t_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_event_t"
+                },
+                "redshift_dm_event_t": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_event_t"
+                    }
+                  },
+                  "Next": "redshift_dm_visit"
+                },
+                "redshift_dm_visit": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_visit"
+                    }
+                  },
+                  "Next": "redshift_dm_event_t_stage"
+                },
+                "redshift_dm_event_t_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_event_t_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_visit_product_extn_usa"
+                },
+                "redshift_dm_visit_product_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_visit_product_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_visit_product_stage"
+                },
+                "redshift_dm_visit_product_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_visit_product_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_account_t"
+                },
+                "redshift_dm_account_t": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_account_t"
+                    }
+                  },
+                  "Next": "redshift_dm_visit_extn_usa"
+                },
+                "redshift_dm_visit_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_visit_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_account_t_stage"
+                },
+                "redshift_dm_account_t_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_account_t_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_task_extn_usa"
+                },
+                "redshift_dm_task_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_task_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_order"
+                },
+                "redshift_dm_order": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_order"
+                    }
+                  },
+                  "Next": "redshift_dm_user_t"
+                },
+                "redshift_dm_user_t": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_user_t"
+                    }
+                  },
+                  "Next": "redshift_dm_orderitem"
+                },
+                "redshift_dm_orderitem": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_orderitem"
+                    }
+                  },
+                  "Next": "redshift_dm_user_t_stage"
+                },
+                "redshift_dm_user_t_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_user_t_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_product"
+                },
+                "redshift_dm_product": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_product"
+                    }
+                  },
+                  "Next": "redshift_dm_contact_t"
+                },
+                "redshift_dm_contact_t": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_contact_t"
+                    }
+                  },
+                  "Next": "redshift_dm_product_stage"
+                },
+                "redshift_dm_product_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_product_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_order_extn_usa"
+                },
+                "redshift_dm_order_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_order_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_contact_t_stage"
+                },
+                "redshift_dm_contact_t_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_contact_t_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_visit_product"
+                },
+                "redshift_dm_visit_product": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_visit_product"
+                    }
+                  },
+                  "Next": "redshift_dm_order_stage"
+                },
+                "redshift_dm_order_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_order_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_visit_stage"
+                },
+                "redshift_dm_visit_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_visit_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_orderitem_extn_usa"
+                },
+                "redshift_dm_orderitem_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_orderitem_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_event_t_extn_usa"
+                },
+                "redshift_dm_event_t_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_event_t_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_orderitem_stage"
+                },
+                "redshift_dm_orderitem_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_orderitem_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_product_extn_usa"
+                },
+                "redshift_dm_product_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_product_extn_usa"
+                    }
+                  },
+                  "Next": "redshift_dm_task_stage"
+                },
+                "redshift_dm_task_stage": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_task_stage"
+                    }
+                  },
+                  "Next": "redshift_dm_user_t_extn_usa"
+                },
+                "redshift_dm_user_t_extn_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.dm_user_t_extn_usa"
+                    }
+                  },
+                  "Next": "workflow status notification"
+                },
+                "workflow status notification": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare-notification"
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

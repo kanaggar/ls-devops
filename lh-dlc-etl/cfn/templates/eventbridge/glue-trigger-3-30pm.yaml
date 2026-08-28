@@ -1,0 +1,20 @@
+Resources:
+  ScheduledJobTrigger:
+    Type: AWS::Glue::Trigger
+    Properties:
+      Type: SCHEDULED
+      Description: DESCRIPTION_SCHEDULED
+      Schedule: cron(0 10 * * ? *)
+      Actions:
+        - JobName: !Sub lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-hcp-order
+      Name: daily-trigger-3-30pm-ist
+      
+Parameters: 
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"

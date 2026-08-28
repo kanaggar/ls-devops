@@ -1,0 +1,74 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/lfs-gj-dynamo_config_metadata_inserts.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-dynamo-config-metadata-inserts"
+                    },
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--BASE_S3_METADATA_PATH": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/metadata"
+                    },
+                    "--BOOTSTRAP_JSON_CONFIG_WITH_ABSOLUTE_PATH": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/bootstrap/bootstrap_dynamo_config_update_cloudformation.json"
+                    },
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/utility_modules.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--INITIAL_LOAD_FLAG": "FALSE",
+                    "--INCREMENTAL_FETCH_EXPR_ALTERATION": "{\"modeln-adjitem-raw_load\":\"24_MONTHS\",\"jde-gross_trade_sales_report-raw_load\":\"2_MONTHS\",\"modeln-mco_report_build-rds_load\":\"24_MONTHS\",\"jde-integrichain_852_report-raw_load\":\"4_MONTHS\",\"jde-navlin_eversana_rebates-raw_load\":\"1_MONTHS\"}"
+                },
+                "Description": "Job to create Dynamo Tables & DDL insert for Config table only",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 0.0625,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-dynamo-config-metadata-inserts"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"
+                },
+                "Timeout": 81,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "dynamo_ddl_dml_execution"
+                }
+            }
+        }
+    }
+}

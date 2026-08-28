@@ -1,0 +1,206 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow MBD",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+      "MBDGlueWorkflow":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-citrix-mapbreakdown-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+      "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-map_breakdown_wf_success_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(15 05 16 * ? *)",
+            "StartOnCreation": true,
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-map-breakdown-report-success-notification-start"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_map_breakdown_raw_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+			"Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-map-breakdown-report-success-notification-start"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-mapbreakdown"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_map_breakdown_pro_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-mapbreakdown"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-ctx-file-mapbreakdown"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger2"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_map_breakdown_prep_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-ctx-file-mapbreakdown"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-ctx-file-mapbreakdown"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger3"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_map_breakdown_upsert_master_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-ctx-file-mapbreakdown"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-map-breakdown-rep-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_map_breakdown_create_pivot_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-map-breakdown-rep-master-upsert"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-map-breakdown-rep-pivot-temp-truncate-insert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger6":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger5"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-map_breakdown_wf_success_notification_end"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-map-breakdown-rep-pivot-temp-truncate-insert"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"MBDGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-map-breakdown-report-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

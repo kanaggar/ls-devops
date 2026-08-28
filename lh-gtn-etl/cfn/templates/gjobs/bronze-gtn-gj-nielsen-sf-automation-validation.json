@@ -1,0 +1,75 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/sfa/lfs-nielsen-sf-automation-validation.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-aurora-postgres"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-nielsen-sf-automation-validation"
+                    },
+                    "--config_key": "nielsen-us_aoc_eq_units-raw_load",
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--additional-python-modules": "xlrd>=1.0.0",
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lfs-lh-${Environment}-portal-scraping-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/extra_libs/openpyxl.zip"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                },
+                "Description": "Job to validate scraping data",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 0.0625,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-nielsen-sf-automation-validation"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"
+                },
+                "Timeout": 121,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "scraping data validation"
+                }
+            }
+        }
+    }
+}

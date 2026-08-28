@@ -1,0 +1,127 @@
+:root {
+  --color-bg-primary: #ffffff;
+  --color-bg-secondary: #edf2f7;
+  --color-bg-light: #f9fafb;
+  --color-bg-tertiary: #ffffff;
+  --color-bg-accent: #1a77e2;
+  --color-text-primary: #334155;
+  --color-text-secondary: #64748b;
+  --color-text-accent: #1a77e2;
+  --color-border-primary: #2d3748c1;
+  --color-border-secondary: #edf2f7;
+  --color-border-accent: #1a77e2;
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body {
+  height: 100%;
+  width: 100%;
+}
+
+body {
+  @apply px-4 md:px-8 lg:px-16 !important;
+  margin: 0px auto;
+  min-width: 300px;
+  background: transparent;
+  height: 100%;
+  width: 100%;
+}
+
+#root {
+  height: 100%;
+}
+
+.ant-tabs-tab.ant-tabs-tab-active .ant-tabs-tab-btn {
+  @apply text-accent !important;
+  font-weight: 500;
+}
+.ant-tabs-nav::before {
+  @apply border-secondary !important;
+}
+.ant-tabs-tab:hover {
+  @apply text-accent !important;
+}
+
+.ant-tabs-tab {
+  @apply text-primary !important;
+}
+
+.ant-tabs-ink-bar {
+  @apply bg-accent !important;
+}
+
+.ant-slider-track {
+  @apply bg-accent !important;
+}
+.ant-slider-rail {
+  @apply bg-secondary !important;
+}
+.ant-slider-handle {
+  @apply border-accent !important;
+}
+.ant-slider-handle:hover {
+  @apply border-accent brightness-75 !important;
+}
+
+.ant-btn-primary {
+  @apply bg-accent text-white !important;
+}
+.ant-btn-primary:hover {
+  @apply bg-accent text-white drop-shadow-md !important;
+}
+
+.ant-checkbox-checked .ant-checkbox-inner {
+  @apply bg-accent !important;
+}
+
+.ant-checkbox-inner {
+  @apply border-accent !important;
+}
+
+.ant-spin {
+  @apply text-accent !important;
+}
+
+.ant-spin-dot-item {
+  @apply bg-accent !important;
+}
+
+.content {
+  padding: 50px;
+  background: rgba(0, 0, 0, 0.05);
+  border-radius: 4px;
+}
+
+.ant-tabs .ant-tabs-content-holder .ant-tabs-content .ant-tabs-tabpane {
+  padding-left: 10px;
+}
+
+.ant-radio-button-wrapper.ant-radio-button-wrapper-checked {
+  @apply bg-accent !important;
+  @apply text-white !important;
+  @apply border-accent !important;
+}
+
+.ant-radio-button-wrapper:not(.ant-radio-button-wrapper-checked):hover {
+  @apply text-primary !important;
+  @apply border-accent !important;
+}
+
+.revert-all > * {
+    all: revert;
+}
+
+
+/* Show the clear icon for Knowledge base list */
+.kb-select.ant-select-allow-clear .ant-select-clear{
+  opacity: 1;
+  color: rgba(0, 0, 0, 0.45);
+}
+
+.kb-select.ant-select-allow-clear .ant-select-arrow{
+  opacity: 0;
+}

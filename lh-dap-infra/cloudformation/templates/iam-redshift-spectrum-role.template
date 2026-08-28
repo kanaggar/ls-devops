@@ -1,0 +1,119 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: IAM role for Redshift data sync with OTR S3 buckets
+Transform: AWS::LanguageExtensions
+Parameters:
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+  RedshiftSpectrumRoleNameParamName:
+    Type: String
+    Description: SSM parameter name for the name of Redshift spectrum's IAM role  
+    Default: /iam/bronze-layer/redshift-spectrum-role/name
+  RedshiftSpectrumRoleArnParamName:
+    Type: String
+    Description: SSM parameter name for the name of Redshift spectrum's IAM role  
+    Default: /iam/bronze-layer/redshift-spectrum-role/arn
+  SrcLocation:
+    Type: CommaDelimitedList
+    Description: List of source locations
+    Default: to
+Resources:
+  RedshiftSpectrumRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-iam-redshift-spectrum-role
+      AssumeRolePolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - redshift.amazonaws.com
+            Action:
+              - 'sts:AssumeRole'
+      Policies:
+        - PolicyName: !Sub lh-${Environment}-iam-redshift-spectrum-policy
+          PolicyDocument:
+            Version: 2012-10-17
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'glue:BatchCreatePartition'
+                  - 'glue:UpdateDatabase'
+                  - 'glue:CreateTable'
+                  - 'glue:DeleteDatabase'
+                  - 'glue:GetTables'
+                  - 'glue:GetPartitions'
+                  - 'glue:BatchDeletePartition'
+                  - 'glue:UpdateTable'
+                  - 'glue:BatchGetPartition'
+                  - 'glue:DeleteTable'
+                  - 'glue:GetDatabases'
+                  - 'glue:GetTable'
+                  - 'glue:GetDatabase'
+                  - 'glue:GetPartition'
+                  - 'glue:CreateDatabase'
+                  - 'glue:BatchDeleteTable'
+                  - 'glue:CreatePartition'
+                  - 'glue:DeletePartition'
+                  - 'glue:UpdatePartition'
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - 's3:GetObject'
+                  - 's3:ListBucketMultipartUploads'
+                  - 's3:ListBucket'
+                  - 's3:GetBucketLocation'
+                  - 's3:ListMultipartUploadParts'
+                Resource: 
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrto-${AWS::Region}-${AWS::AccountId}'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrpr-${AWS::Region}-${AWS::AccountId}'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrnv-${AWS::Region}-${AWS::AccountId}'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrst-${AWS::Region}-${AWS::AccountId}'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrfr-${AWS::Region}-${AWS::AccountId}'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrto-${AWS::Region}-${AWS::AccountId}/*'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrpr-${AWS::Region}-${AWS::AccountId}/*'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrnv-${AWS::Region}-${AWS::AccountId}/*'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrst-${AWS::Region}-${AWS::AccountId}/*'
+                  - !Sub 'arn:aws:s3:::lh-${Environment}-bronze-otrfr-${AWS::Region}-${AWS::AccountId}/*'
+              - Effect: Allow
+                Action:
+                  - 'kms:Decrypt'
+                Resource: !Join
+                  - ':'
+                  - - 'arn:aws:kms'
+                    - !Ref 'AWS::Region'
+                    - !Ref 'AWS::AccountId'
+                    - 'alias/aws/s3'
+  RedshiftSpectrumRoleNameParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Redshift spectrum IAM role name.
+      Name: !Ref RedshiftSpectrumRoleNameParamName
+      Value: !Ref RedshiftSpectrumRole
+      Tags:
+        Name: !Ref RedshiftSpectrumRole
+        Environment: !Ref Environment
+        Project: DAP
+        BusinessUnit: Finance
+  RedshiftSpectrumRoleArnParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Redshift spectrum IAM role ARN.
+      Name: !Ref RedshiftSpectrumRoleArnParamName
+      Value: !GetAtt RedshiftSpectrumRole.Arn
+      Tags:
+        Name: !Ref RedshiftSpectrumRole
+        Environment: !Ref Environment
+        Project: DAP
+        BusinessUnit: Finance
+Outputs:
+  RoleName:
+    Description: Redshift spectrum IAM role name.
+    Value: !Ref RedshiftSpectrumRole
+  RoleArn:
+    Description: Redshift spectrum IAM role ARN.
+    Value: !GetAtt RedshiftSpectrumRole.Arn

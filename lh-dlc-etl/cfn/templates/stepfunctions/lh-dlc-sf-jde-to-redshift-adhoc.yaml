@@ -1,0 +1,218 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template for Step Function workflow for JDE to Redshift adhoc job
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-jde-redshift-adhoc
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+              "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gj-success-notification",
+                      "Arguments": {
+                          "--ENV": "${Environment}",
+                          "--job_name": "lh-${Environment}-gj-success-notification",
+                          "--action": "STARTED_SUCCESSFULLY",
+                          "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_START"
+                      }
+                  },
+                  "Next": "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-1"
+              },
+              "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-1": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_bronze",
+                          "--query_file_name": "jde_ss_emea_belgium.sql",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_belgium"
+                      }
+                  },
+                  "Next": "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-1"
+              },
+              "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-1": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_silver",
+                          "--query_file_name": "jde_ss_emea_belgium.sql",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_belgium"
+                      }
+                  },
+                  "Next": "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-1"
+              },
+              "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-1": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_gold",
+                          "--query_file_name": "jde_ss_emea_belgium.sql",
+                          "--target_table_name": "emea_self_service.bs_jde_ss_emea_belgium",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_belgium"
+                      }
+                  },
+                  "Next": "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-1"
+              },
+              "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-1": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                          "--target_table_name": "emea_self_service.stg_jde_ss_emea_belgium",
+                          "--proc_name": "dwh.stg_jde_ss_emea_belgium()",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_belgium"
+                      }
+                  },
+                  "Next": "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-2"
+              },
+              "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-2": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_bronze",
+                          "--query_file_name": "jde_ss_emea_france.sql",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_france"
+                      }
+                  },
+                  "Next": "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-2"
+              },
+              "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-2": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_silver",
+                          "--query_file_name": "jde_ss_emea_france.sql",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_france"
+                      }
+                  },
+                  "Next": "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-2"
+              },
+              "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-2": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_gold",
+                          "--query_file_name": "jde_ss_emea_france.sql",
+                          "--target_table_name": "emea_self_service.bs_jde_ss_emea_france",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_france"
+                      }
+                  },
+                  "Next": "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-2"
+              },
+              "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-2": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                          "--target_table_name": "emea_self_service.stg_jde_ss_emea_france",
+                          "--proc_name": "dwh.stg_jde_ss_emea_france()",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_france"
+                      }
+                  },
+                  "Next": "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-3"
+              },
+              "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-3": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_bronze",
+                          "--query_file_name": "jde_ss_emea_italy.sql",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_italy"        
+                      }
+                  },
+                  "Next": "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-3"
+              },
+              "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-3": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_silver",
+                          "--query_file_name": "jde_ss_emea_italy.sql",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_italy"  
+                      }
+                  },
+                  "Next": "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-3"
+              },
+              "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-3": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_gold",
+                          "--query_file_name": "jde_ss_emea_italy.sql",
+                          "--target_table_name": "emea_self_service.bs_jde_ss_emea_italy",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_italy"  
+                      }
+                  },
+                  "Next": "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-3"
+              },
+              "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-3": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc",
+                      "Arguments": {
+                          "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                          "--target_table_name": "emea_self_service.stg_jde_ss_emea_italy",
+                          "--proc_name": "dwh.stg_jde_ss_emea_italy()",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_ss_emea_italy"  
+                      }
+                  },
+                  "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                      "JobName": "lh-${Environment}-gj-success-notification",
+                      "Arguments": {
+                          "--ENV": "${Environment}",
+                          "--job_name": "lh-${Environment}-gj-success-notification",
+                          "--action": "ENDED_SUCCESSFULLY",
+                          "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_END"
+                      }
+                  },
+                  "End": true
+              }
+          }
+        }

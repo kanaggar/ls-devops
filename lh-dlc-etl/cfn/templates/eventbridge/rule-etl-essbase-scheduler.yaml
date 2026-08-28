@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for EventBridge Rulestep-function-scheduler-essbase
+Resources:
+  Rulec03a7eb0:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: step-function-scheduler-essbase
+      ScheduleExpression: cron(30 5 ? * 2 *)
+      State: ENABLED
+      Description: it will trigger the step function at 11 AM IST on every Monday of the year.
+      EventBusName: default
+      Targets:
+        - Id: Idce8e4955-d071-421e-9735-b6537e3f0cda
+          Arn:
+            Fn::Sub: >-
+              arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:lh-${Environment}-${DataProductName}-sf-etl-essbase-pipeline
+          RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-eventbridge-sf-exec-role
+Parameters: 
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"

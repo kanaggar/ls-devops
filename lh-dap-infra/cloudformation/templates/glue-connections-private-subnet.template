@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template to create a Glue connection of type network.
+ 
+Parameters:
+  Environment:
+    Type: String
+    Description: Environment name.
+    Default: nonprod
+  PrivateSubnetID:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SSM parameter storing the private subnet ID to assign.
+    Default: /vpc/subnet/nonprod/private-az1/id
+  S3SecurityGroupID:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: Security Group name for S3.
+    Default: /vpc/security-group/nonprod/vpc-endpoint-s3
+  GlueSecurityGroupID:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: Security Group name for glue.
+    Default: /glue/security-group/nonprod/id
+  AvailabilityZone:
+    Type: String
+    Description: Availability zone to be used.
+    Default: us-east-1a
+ 
+Resources:
+  GlueConnection:
+    Type: AWS::Glue::Connection
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      ConnectionInput:
+        ConnectionType: NETWORK
+        ConnectionProperties: {}
+        PhysicalConnectionRequirements:
+          SubnetId: !Ref PrivateSubnetID
+          AvailabilityZone: !Ref AvailabilityZone
+          SecurityGroupIdList:
+            - !Ref S3SecurityGroupID
+            - !Ref GlueSecurityGroupID
+        Name: !Sub lh-${Environment}-gdc-private-subnet
+        Description: Glue connection for network type using CloudFormation.
+ 
+Outputs:
+  GlueConnectionName:
+    Value: !Sub lh-${Environment}-gdc-private-subnet
+    Description: The name of the created glue connection.

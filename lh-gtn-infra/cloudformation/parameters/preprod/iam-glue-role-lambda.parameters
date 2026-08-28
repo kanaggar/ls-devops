@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "AuroraClusterArn",
+    "ParameterValue": "/rds/aurora-postgres/preprod/arn"
+  },
+  {
+    "ParameterKey": "AuroraMasterSecretArn",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/preprod/master"
+  }
+]

@@ -1,0 +1,126 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-ga-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-ga-basicinfo",
+          "States": {
+            "lh-${Environment}-bronze-${DataProductName}-gj-ga-basicinfo": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-bronze-${DataProductName}-gj-ga-basicinfo",
+                "Arguments": {
+                  "--config_key": "ga-basic_info-bronze_load"
+                }
+              },
+              "Next": "lh-${Environment}-silver-${DataProductName}-gj-ga-basicinfo"
+            },
+            "lh-${Environment}-silver-${DataProductName}-gj-ga-basicinfo": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                "Arguments": {
+                  "--config_key": "ga-basic_info-silver_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-ga-basicinfo"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-ga-basicinfo": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                "Arguments": {
+                  "--config_key": "ga-basic_info-gold_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-ga-tester-segmentation-proc-call"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-ga-tester-segmentation-proc-call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_ga_tester_segmentation-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-outbound-${DataProductName}-gj-ga-outbound"
+            },
+            "lh-${Environment}-outbound-${DataProductName}-gj-ga-outbound": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-gold-${DataProductName}-gj-ga-outbound",
+                "Arguments": {
+                  "--config_key": "lh-users_by_screen_ga-citrix-outbound"
+                }
+              },
+              "Next": "lh-${Environment}-bronze-${DataProductName}-gj-ga-usersbyscreen"
+            },
+            "lh-${Environment}-bronze-${DataProductName}-gj-ga-usersbyscreen": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-bronze-${DataProductName}-gj-ga-usersbyscreen",
+                "Arguments": {
+                  "--config_key": "ga-users_by_screen-bronze_load"
+                }
+              },
+              "Next": "lh-${Environment}-silver-${DataProductName}-gj-ga-usersbyscreen"
+            },
+            "lh-${Environment}-silver-${DataProductName}-gj-ga-usersbyscreen": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                "Arguments": {
+                  "--config_key": "ga-users_by_screen-silver_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-ga-usersbyscreen"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-ga-usersbyscreen": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                "Arguments": {
+                  "--config_key": "ga-users_by_screen-gold_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-ga-store-proc-call"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-ga-store-proc-call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_ga_stage_fact-proc_call"
+                }
+              },
+              "End": true
+            }
+          }
+        }
+        

@@ -1,0 +1,92 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-ping-proc-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-1",
+          "States": {
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-1": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping",
+                "Arguments": {
+                  "--config_key": "redshift-ping_1-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-2"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-2": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping",
+                "Arguments": {
+                  "--config_key": "redshift-ping_2-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-3"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-3": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping",
+                "Arguments": {
+                  "--config_key": "redshift-ping_3-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-4"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-4": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping",
+                "Arguments": {
+                  "--config_key": "redshift-ping_4-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-5"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-5": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping",
+                "Arguments": {
+                  "--config_key": "redshift-ping_5-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-6"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping-6": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping",
+                "Arguments": {
+                  "--config_key": "redshift-ping_6-proc_call"
+                }
+              },
+              "End": true
+            }
+          }
+        }

@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/nonprod-test/id"
+  }
+]

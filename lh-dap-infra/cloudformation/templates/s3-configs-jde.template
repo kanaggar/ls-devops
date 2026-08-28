@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for keeping jde wallet files
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  ConfigBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket name
+    Default: /s3/config/jde/nonprod/name
+
+  ConfigBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket ARN
+    Default:  /s3/config/jde/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  ConfigBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  BucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the config bucket name
+      Name: !Ref ConfigBucketNameParameterName
+      Value: !Sub lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref ConfigBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the config bucket ARN
+      Name: !Ref ConfigBucketArnParameterName
+      Value: !GetAtt ConfigBucket.Arn
+      Tags:
+        Name: !Ref ConfigBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  ConfigBucketName:
+    Description: A reference to the jde config bucket name
+    Value: !Ref ConfigBucket
+
+  ConfigBucketArn:
+    Description: A reference to the jde config bucket ARN
+    Value: !GetAtt ConfigBucket.Arn

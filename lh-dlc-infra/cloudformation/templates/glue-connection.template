@@ -1,0 +1,48 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: Shared generic template for AWS Glue connections
+
+
+Parameters:
+
+  SecretName:
+    Type: String
+    Description: The name of the generated AWS Secret
+
+  JdbcConnectionUrl:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The URL for the AWS Glue JDBC connection
+    Default: /redshift/nonprod/jdbc-connection-url
+
+  JdbcConnectionName:
+    Type: String
+    Description: The private subnet ID to assign the EC2 instance
+    Default: lh-nonprod-gdc-dwh-redshift
+
+  PrivateSubnetId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet ID to assign the EC2 instance
+    Default: /vpc/subnet/nonprod/private-az1/id
+
+  GlueSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The security gruoup ID assigned to AWS Glue jobs
+    Default: /glue/security-group/nonprod/id
+
+
+Resources:
+
+  GlueConnection:
+    Type: AWS::Glue::Connection
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      ConnectionInput:
+        Name: !Ref JdbcConnectionName
+        ConnectionType: "JDBC"
+        ConnectionProperties:
+          JDBC_CONNECTION_URL: !Ref JdbcConnectionUrl
+          SECRET_ID: !Ref SecretName
+        PhysicalConnectionRequirements:
+          SecurityGroupIdList:
+          - !Ref GlueSecurityGroupId
+          SubnetId: !Ref PrivateSubnetId

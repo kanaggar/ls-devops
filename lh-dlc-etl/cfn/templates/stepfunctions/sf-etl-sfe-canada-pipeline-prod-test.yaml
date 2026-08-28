@@ -1,0 +1,1472 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-sfe-canada-prod-test-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "Workflow started successfully",
+              "States": {
+                "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-canada-pipeline",
+                      "--app_name": "SFE_CANADA_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_geography_lancet_goals",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_geography_lancet_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_geography_lancet_goals-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_geography_lancet_goals"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_geography_lancet_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_geography_lancet_goals-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_geography_lancet_goals"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_geography_lancet_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_geography_lancet_goals-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_reach_and_frequency_goal",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_reach_and_frequency_goal": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_call_reach_and_frequency_goal-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_reach_and_frequency_goal"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_reach_and_frequency_goal": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_call_reach_and_frequency_goal-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_reach_and_frequency_goal"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_reach_and_frequency_goal": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_call_reach_and_frequency_goal-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_iqvia_141_drm45",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_iqvia_141_drm45": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_141_drm45-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_iqvia_141_drm45"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_iqvia_141_drm45": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_141_drm45-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_iqvia_141_drm45"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_iqvia_141_drm45": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_141_drm45-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_roster_management_employee",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_roster_management_employee": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_roster_management_employee-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_roster_management_employee"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_roster_management_employee": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_roster_management_employee-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_roster_management_employee"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_roster_management_employee": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_roster_management_employee-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_aio_banner_map",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_aio_banner_map": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_aio_banner_map-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_aio_banner_map"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_aio_banner_map": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_aio_banner_map-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_aio_banner_map"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_aio_banner_map": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_aio_banner_map-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_pasi_bgm_program_status",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_pasi_bgm_program_status": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_pasi_bgm_program_status-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_pasi_bgm_program_status"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_pasi_bgm_program_status": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_pasi_bgm_program_status-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_pasi_bgm_program_status"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_pasi_bgm_program_status": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_pasi_bgm_program_status-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_goals",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_goals-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_goals"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_goals-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_goals"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_goals-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_lfsca_product_master",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_lfsca_product_master": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_lfsca_product_master-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_lfsca_product_master"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_lfsca_product_master": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_lfsca_product_master-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_lfsca_product_master"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_lfsca_product_master": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_lfsca_product_master-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_goals",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_banner_goals-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_goals"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_banner_goals-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_goals"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_goals": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_banner_goals-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_banner",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_banner": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_banner-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_banner"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_banner": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_banner-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_banner"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_banner": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_banner-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_call_target",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_call_target": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_call_target-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_call_target"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_call_target": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_call_target-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_call_target"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_call_target": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_call_target-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_banner",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_banner": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_banner-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_banner"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_banner": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_banner-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_banner"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_banner": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_banner-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_pos_bridge",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_pos_bridge": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_pos_bridge-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_pos_bridge"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_pos_bridge": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_pos_bridge-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_pos_bridge"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_pos_bridge": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_pos_bridge-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_pd_budget",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_pd_budget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_pd_budget-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_pd_budget"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_pd_budget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_pd_budget-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_pd_budget"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_pd_budget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_pd_budget-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_adm",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_adm-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_adm"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_adm-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_adm"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_adm-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_ma_budget",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_ma_budget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_ma_budget-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_ma_budget"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_ma_budget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_ma_budget-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_ma_budget"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_ma_budget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_ma_budget-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_sfdc_account",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_sfdc_account": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sfdc_account-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_sfdc_account"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_sfdc_account": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sfdc_account-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_sfdc_account"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_sfdc_account": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sfdc_account-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_roster_management_assignment",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_roster_management_assignment": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_roster_management_assignment-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_roster_management_assignment"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_roster_management_assignment": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_roster_management_assignment-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_roster_management_assignment"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_roster_management_assignment": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_roster_management_assignment-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_sti_wrk_list_crosstab",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_sti_wrk_list_crosstab": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sti_wrk_list_crosstab-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_sti_wrk_list_crosstab"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_sti_wrk_list_crosstab": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sti_wrk_list_crosstab-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_sti_wrk_list_crosstab"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_sti_wrk_list_crosstab": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sti_wrk_list_crosstab-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_adm",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_adm-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_adm"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_adm-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_adm"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_adm-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_ca_insulin",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_ca_insulin": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_ca_insulin-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_ca_insulin"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_ca_insulin": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_ca_insulin-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_ca_insulin"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_ca_insulin": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_ca_insulin-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r19",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r19": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_c141r19-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r19"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r19": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_c141r19-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r19"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r19": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_c141r19-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_sfdc_activity",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_sfdc_activity": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sfdc_activity-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_sfdc_activity"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_sfdc_activity": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sfdc_activity-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_sfdc_activity"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_sfdc_activity": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_sfdc_activity-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_adm",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_adm-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_adm"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_adm-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_adm"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_adm": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_adm-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_region",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_region": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_region-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_region"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_region": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_region-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_region"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_region": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_region-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-sfe_canada_iqvia_141_drm60",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-sfe_canada_iqvia_141_drm60": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_141_drm60-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-sfe_canada_iqvia_141_drm60"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-sfe_canada_iqvia_141_drm60": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_141_drm60-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-sfe_canada_iqvia_141_drm60"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-sfe_canada_iqvia_141_drm60": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_141_drm60-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_terr",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_terr-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_terr"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_terr-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_terr"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_terr-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_region",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_region": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_region-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_region"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_region": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_region-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_region"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_mix_region": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_mix_region-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r06",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r06": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_c141r06-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r06"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r06": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_c141r06-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r06"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_iqvia_c141r06": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_iqvia_c141r06-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_lancet",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_lancet": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_banner_lancet-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_lancet"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_lancet": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_banner_lancet-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_lancet"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_banner_lancet": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_banner_lancet-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_terr",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_terr-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_terr"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_terr-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_terr"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_flex_meter_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_flex_meter_terr-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file1",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file1": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file1-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file1"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file1": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file1-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file1"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file1": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file1-gold_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file2"
+                        },
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file2": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file2-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file2"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file2": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file2-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file2"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file2": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file2-gold_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file3"
+                        },
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file3": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file3-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file3"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file3": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file3-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file3"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_telus_nonstdrep06_file3": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_telus_nonstdrep06_file3-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_fsa_terr",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_canada_lifescan_fsa_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_fsa_terr-bronze_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_fsa_terr"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_canada_lifescan_fsa_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_fsa_terr-silver_load"
+                            }
+                          },
+                          "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_fsa_terr"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_canada_lifescan_fsa_terr": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada",
+                            "Arguments": {
+                              "--config_key": "citrix-sfe_canada_lifescan_fsa_terr-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_stage_load"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_stage_load": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_stage_load-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_dimension"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_dimension": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_dimension-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_fact"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_fact": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_fact-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_reporting_rep"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_reporting_rep": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_reporting_rep-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_reporting_ps"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_reporting_ps": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_reporting_ps-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_meter_efficiency"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_meter_efficiency": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_meter_efficiency-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_aio_report"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_canada_aio_report": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix_sfe_canada_aio_report-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-product-mapping-iqavia-canada-proc_call"
+                    }
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-canada-pipeline",
+                      "--app_name": "SFE_CANADA_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }

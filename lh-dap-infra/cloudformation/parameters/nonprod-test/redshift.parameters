@@ -1,0 +1,38 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "DatabaseName",
+    "ParameterValue": "nonprod-test-dlc"
+  },
+  {
+    "ParameterKey": "DatabaseSubnetIdAZ1",
+    "ParameterValue": "/vpc/subnet/nonprod-test/database-az1/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnetIdAZ2",
+    "ParameterValue": "/vpc/subnet/nonprod-test/database-az2/id"
+  },
+  {
+    "ParameterKey": "RedshiftRoleArn",
+    "ParameterValue": "/iam/silver-layer/redshift-rw-role/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "SecurityGroupParameterName",
+    "ParameterValue": "/redshift/security-group/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "JdbcConnectionUrlParameterName",
+    "ParameterValue": "/redshift/nonprod-test/jdbc-connection-url"
+  }
+]

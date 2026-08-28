@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "GoldBucketNameParameterName",
+    "ParameterValue": "s3/gold-layer/outbound/nonprod/name"
+  },
+  {
+    "ParameterKey": "GoldBucketArnParameterName",
+    "ParameterValue": "/s3/gold-layer/outbound/nonprod/arn"
+  }
+]

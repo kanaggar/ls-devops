@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "bronze"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "s3"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/s3/prod/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/s3/prod/arn"
+  }
+]

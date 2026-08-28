@@ -1,0 +1,237 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-germany-cm-payers-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-germany-cm-payers-pipeline",
+                  "--app_name": "CM_PAYERS_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "sftp-germany_cm_payers-bronze_load"
+            },
+            "sftp-germany_cm_payers-bronze_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-germany-cm-payers",
+                "Arguments": {
+                  "--config_key": "sftp-germany_cm_payers-bronze_load"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Next": "germany-cm-payers-store-proc-call",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_raw",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_raw": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-inbound-germany-cm_payers",
+                        "Arguments": {
+                          "--config_key": "sftp-inbound_germany_cm_payers-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_raw"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_raw": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-germany-cm-payers",
+                        "Arguments": {
+                          "--config_key": "sftp-germany_cm_payers-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_raw"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_raw": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "sftp-germany_cm_payers-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_bricks",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_bricks": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "citrix-germany_cm_payers_bricks_mapping-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_bricks"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_bricks": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv",
+                        "Arguments": {
+                          "--config_key": "citrix-germany_cm_payers_bricks_mapping-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_bricks"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_bricks": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "citrix-germany_cm_payers_bricks_mapping-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_payer",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_payer": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "citrix-germany-cm-payers-payer-mapping-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_payer"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_payer": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv",
+                        "Arguments": {
+                          "--config_key": "citrix-germany-cm-payers-payer-mapping-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_payer"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_payer": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "citrix-germany_cm-payers_payers_mapping-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_products",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-cm_payers_products": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "citrix-germany-cm-payers-products-mapping-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_products"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-cm_payers_products": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv",
+                        "Arguments": {
+                          "--config_key": "citrix-germany-cm-payers-products-mapping-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_products"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-cm_payers_products": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-germany-cm_payer",
+                        "Arguments": {
+                          "--config_key": "citrix-germany_cm-payers_products_mapping-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ]
+            },
+            "germany-cm-payers-store-proc-call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-germany-cm-payers-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-cm-payers-germany-proc-call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-{ENV}-${DataProductName}-sf-etl-germany-cm-payers-pipeline",
+                  "--app_name": "CM_PAYERS_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

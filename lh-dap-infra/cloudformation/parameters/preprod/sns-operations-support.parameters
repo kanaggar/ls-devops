@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "SNSTopicArnParameter",
+    "ParameterValue": "/sns/topic/operationssupport/preprod/arn"
+  }
+]

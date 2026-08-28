@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "DatabaseEndpoint",
+    "ParameterValue": "/rds/aurora-postgres/preprod/endpoint"
+  },
+  {
+    "ParameterKey": "PrivateSubnetId",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/id"
+  }
+]

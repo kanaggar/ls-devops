@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "NatGatewayEIP1ParameterName",
+    "ParameterValue": "/vpc/eip/nat-gateway-1/prod/allocation-id"
+  },
+  {
+    "ParameterKey": "NatGatewayEIP2ParameterName",
+    "ParameterValue": "/vpc/eip/nat-gateway-2/prod/allocation-id"
+  }
+]

@@ -1,0 +1,188 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-otr-api-report-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+        "Comment": "A description of my state machine",
+        "StartAt": "Workflow started successfully",
+        "States": {
+            "Workflow started successfully": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                "--ENV": "${Environment}",
+                "--job_name": "lh-${Environment}-gj-success-notification",
+                "--action": "STARTED_SUCCESSFULLY",
+                "--wf_name": "lh-${Environment}-${DataProductName}-etl-otr_api_report-pipeline",
+                "--app_name": "S3_OTR_API_SUCCESS_NOTIFICATION_END"
+                }
+            },
+            "Next": "Parallel"
+            },
+            "Parallel": {
+            "Type": "Parallel",
+            "Branches": [
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-row-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-row-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-row-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report_fr",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report_fr": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-fr-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report_fr"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report_fr": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-fr-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj_fr"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj_fr": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-fr-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report_us",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report_us": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-us-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report_us"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report_us": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-us-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj_us"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj_us": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-otr_api_report-us-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                }
+            ],
+            "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                "--config_key": "redshift-s3-otr_api_report-proc_call"
+                }
+            },
+            "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                "--ENV": "${Environment}",
+                "--job_name": "lh-${Environment}-gj-success-notification",
+                "--action": "ENDED_SUCCESSFULLY",
+                "--wf_name": "lh-${Environment}-${DataProductName}-etl-otr_api_report-pipeline",
+                "--app_name": "S3_OTR_API_REPORT_LOAD"
+                }
+            },
+            "End": true
+            }
+        }
+        }

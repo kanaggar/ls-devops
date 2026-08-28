@@ -1,0 +1,86 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Application Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "glueetl": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "glueetl",
+                    "PythonVersion": "3",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/lfs-gj-dynamodb-2-rds-plog-fetch.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-aurora-postgres"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--enable-continuous-cloudwatch-log": "true",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--enable-metrics": "true",
+                    "--enable-spark-ui": "true",
+                    "--job-bookmark-option": "job-bookmark-disable",
+                    "--job-language": "python",
+                    "--spark-event-logs-path": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"
+                    },
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/utility_modules.py"
+                    },
+                    "--app_name": "DYNAMO_PLOG_FETCH",
+                    "--secret_name": "{APP}-{ENV}-sm-aurora-postgress-gtn_app_user",
+                    "--secret_region_name": "{AWS_REGION_NAME}",
+                    "--source_table_name": {
+                        "Fn::Sub": "lh-${Environment}-ddb-gtn-execution-log"
+                    },
+                    "--target_table_name": "gtn_app.lfs_lh_gtn_execution_log_temp",
+                    "--number_of_days_to_scan": "14"
+                },
+                "Description": "Load process log data from dynamodb to RDS table",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "4.0",
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-dynamodb-2-rds-plog-fetch"
+                },
+                "NumberOfWorkers": 2,
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"
+                },
+                "Timeout": 280,
+                "WorkerType": "G.1X",
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "dynamodb_to_rds_load"
+                }
+            }
+        }
+    }
+}

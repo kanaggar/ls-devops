@@ -1,0 +1,200 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-otr-tokyo-load-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-otr-tokyo-load-pipeline",
+                  "--app_name": "OTR_TOKYO_LOAD_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_country"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_country": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_dim_country-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_device_types_lookup"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_device_types_lookup": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_dim_device_types_lookup-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_hcp"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_hcp": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_dim_hcp-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_patient_clinic_details"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_patient_clinic_details": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_dim_patient_clinic_details-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_clinics"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_clinics": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_dim_clinics-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_users"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_dim_users": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_dim_users-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_data_xfer_log"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_data_xfer_log": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_fact_data_xfer_log-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_foods_log"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_foods_log": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_fact_foods_log-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_patient_clinics"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_patient_clinics": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_fact_patient_clinics-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_patient_devices"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_patient_devices": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_fact_patient_devices-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_transmission_sets"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_transmission_sets": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_fact_transmission_sets-proc_call"
+                }
+              },
+
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_bg_readings_log"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-otr_to_fact_bg_readings_log": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-otr_to_fact_bg_readings_log-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-otr-tokyo-load-pipeline",
+                  "--app_name": "OTR_to_LOAD_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

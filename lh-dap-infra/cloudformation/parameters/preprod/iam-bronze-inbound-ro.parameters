@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "BronzeInboundReadOnlyRoleNameParameterName",
+    "ParameterValue": "/iam/bronze-layer/inbound-ro-role/preprod/name"
+  },
+  {
+    "ParameterKey": "BronzeInboundReadOnlyRoleArnParameterName",
+    "ParameterValue": "/iam/bronze-layer/inbound-ro-role/preprod/arn"
+  },
+  {
+    "ParameterKey": "BronzeInboundBucketArn",
+    "ParameterValue": "/s3/bronze-layer/inbound/preprod/arn"
+  }
+]

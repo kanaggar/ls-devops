@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "ConfigBucketNameParameterName",
+    "ParameterValue": "/s3/config/jde/prod/name"
+  },
+  {
+    "ParameterKey": "ConfigBucketArnParameterName",
+    "ParameterValue": "/s3/config/jde/prod/arn"
+  }
+]

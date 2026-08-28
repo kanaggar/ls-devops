@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "NatGatewayEIP1ParameterName",
+    "ParameterValue": "/vpc/eip/nat-gateway-1/nonprod-test/allocation-id"
+  },
+  {
+    "ParameterKey": "NatGatewayEIP2ParameterName",
+    "ParameterValue": "/vpc/eip/nat-gateway-2/nonprod-test/allocation-id"
+  }
+]

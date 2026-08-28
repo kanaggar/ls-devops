@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for CodeBuild Artifacts
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  CodeBuildArtifactBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the CodeBuild artifact bucket name
+    Default: /s3/codebuild/artifact-bucket/nonprod/name
+
+  CodeBuildArtifactBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the CodeBuild artifact bucket ARN
+    Default: /s3/codebuild/artifact-bucket/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-cb-artifacts-${AWS::AccountId}-${AWS::Region}
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-cb-artifacts-${AWS::AccountId}-${AWS::Region}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  ArtifactBucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the CodeBuild artifact bucket ARN
+      Name: !Ref CodeBuildArtifactBucketNameParameterName
+      Value: !Ref ArtifactBucket
+      Tags:
+        Name: !Ref CodeBuildArtifactBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  ArtifactBucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the CodeBuild artifact bucket ARN
+      Name: !Ref CodeBuildArtifactBucketArnParameterName
+      Value: !GetAtt ArtifactBucket.Arn
+      Tags:
+        Name: !Ref CodeBuildArtifactBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+Outputs:
+
+  ArtifactBucket:
+    Description: A reference to the CodeBuild artifact bucket
+    Value: !Ref ArtifactBucket
+
+  ArtifactBucketArn:
+    Description: A reference to the CodeBuild artifact bucket ARN
+    Value: !GetAtt ArtifactBucket.Arn

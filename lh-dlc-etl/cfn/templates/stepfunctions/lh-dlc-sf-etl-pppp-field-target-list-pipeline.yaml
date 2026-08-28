@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-pppp-field_target_list-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-field-target-list",
+          "States": {
+            "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-field-target-list": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-field-target-list",
+                "Arguments": {
+                  "--config_key": "citrix-field_target_list-bronze_load"
+                }
+              },
+              "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-field-target-list"
+            },
+            "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-field-target-list": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-field-target-list",
+                "Arguments": {
+                  "--config_key": "citrix-field_target_list-silver_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-field-target-list"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-field-target-list": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-field-target-list",
+                "Arguments": {
+                  "--config_key": "citrix-field_target_list-gold_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp-symphony-target-list"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp-symphony-target-list": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp",
+                "Arguments": {
+                  "--config_key": "redshift-sftp_pppp_symphony_target_list-proc_call"
+                }
+              },
+              "End": true
+            }
+          }
+        }

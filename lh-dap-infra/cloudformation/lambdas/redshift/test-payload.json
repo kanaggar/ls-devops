@@ -1,0 +1,12 @@
+{
+  "RequestType": "Create",
+  "ServiceToken": "arn:aws:lambda:us-east-1:478596192895:function:rds-aurora-postgres-jhahn-DatabaseInitLambda-ee8nY5vqS3WT",
+  "ResponseURL": "https://cloudformation-custom-resource-response-useast1.s3.amazonaws.com/arn%3Aaws%3Acloudformation%3Aus-east-1%3A478596192895%3Astack/rds-aurora-postgres-jhahn/7e4582d0-62c8-11ee-8edd-120594463353%7CDatabaseInit%7Cb7d2aca1-af5a-4ccc-9dc6-ccea6304c75c?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Date=20231004T152155Z&X-Amz-SignedHeaders=host&X-Amz-Expires=7200&X-Amz-Credential=AKIA6L7Q4OWTTDKXZPBH%2F20231004%2Fus-east-1%2Fs3%2Faws4_request&X-Amz-Signature=cb5690c3ffc52afbc8fc3691a1c248b331e4e18b3077148d21a085d26ffc4cd3",
+  "StackId": "arn:aws:cloudformation:us-east-1:478596192895:stack/rds-aurora-postgres-jhahn/7e4582d0-62c8-11ee-8edd-120594463353",
+  "RequestId": "b7d2aca1-af5a-4ccc-9dc6-ccea6304c75c",
+  "LogicalResourceId": "DatabaseInit",
+  "ResourceType": "Custom::DatabaseInit",
+  "ResourceProperties": {
+    "ServiceToken": "arn:aws:lambda:us-east-1:478596192895:function:rds-aurora-postgres-jhahn-DatabaseInitLambda-ee8nY5vqS3WT"
+  }
+}

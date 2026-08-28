@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for silver ga data
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  SilverGABucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket name
+    Default: /s3/silver-layer/GA/nonprod/name
+
+  SilverGABucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket ARN
+    Default:  /s3/silver-layer/GA/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  SilverGABucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-silver-ga-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-silver-ga-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  BucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the ga silver data bucket name
+      Name: !Ref SilverGABucketNameParameterName
+      Value: !Sub lh-${Environment}-silver-ga-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref SilverGABucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the ga silver layer bucket ARN
+      Name: !Ref SilverGABucketArnParameterName
+      Value: !GetAtt SilverGABucket.Arn
+      Tags:
+        Name: !Ref SilverGABucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  SilverGABucketName:
+    Description: A reference to the ga silver data bucket name
+    Value: !Ref SilverGABucket
+
+  SilverGABucketArn:
+    Description: A reference to the ga silver data bucket ARN
+    Value: !GetAtt SilverGABucket.Arn

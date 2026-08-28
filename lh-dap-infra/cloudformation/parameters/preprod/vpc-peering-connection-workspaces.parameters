@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "PeerVpcId",
+    "ParameterValue": "vpc-03261f18dd8f804b0"
+  },
+  {
+    "ParameterKey": "PeerOwnerId",
+    "ParameterValue": "478596192895"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "PeeringConnectionIdParameterName",
+    "ParameterValue": "/vpc/peering-connection/preprod/workspaces/id"
+  }
+]

@@ -1,0 +1,69 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: IAM role for EventBridge execution for StepFunction
+Parameters:
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+  EventBridgeRoleNameParamName:
+    Type: String
+    Description: SSM parameter name for the name of EvenBridge execution for StepFunction IAM role  
+    Default: /iam/bronze-layer/eventbridge-stepfunction-role/name
+  EventBridgeRoleArnParamName:
+    Type: String
+    Description: SSM parameter name for the ARN of EvenBridge execution for StepFunction IAM role  
+    Default: /iam/bronze-layer/eventbridge-stepfunction-role/arn
+Resources:
+  EventBridgeRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-iam-eventbridge-sf-exec-role
+      AssumeRolePolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - events.amazonaws.com
+            Action:
+              - 'sts:AssumeRole'
+      Policies:
+        - PolicyName: !Sub lh-${Environment}-iam-eventbridge-sf-policy
+          PolicyDocument:
+            Version: 2012-10-17
+            Statement:
+              - Effect: Allow
+                Action:
+                  - 'states:StartExecution'
+                Resource: !Sub 'arn:aws:states:${AWS::Region}:${AWS::AccountId}:stateMachine:lh-*'
+  EventBridgeRoleNameParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: name of EventBridge IAM role for executing StepFunction.
+      Name: !Ref EventBridgeRoleNameParamName
+      Value: !Ref EventBridgeRole
+      Tags:
+        Name: !Ref EventBridgeRole
+        Environment: !Ref Environment
+        Project: DAP
+        BusinessUnit: Finance
+  EventBridgeRoleArnParam:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: ARN of EventBridge IAM role for executing StepFunction.
+      Name: !Ref EventBridgeRoleArnParamName
+      Value: !GetAtt EventBridgeRole.Arn
+      Tags:
+        Name: !Ref EventBridgeRole
+        Environment: !Ref Environment
+        Project: DAP
+        BusinessUnit: Finance
+Outputs:
+  RoleName:
+    Description: name of EventBridge IAM role for executing StepFunction.
+    Value: !Ref EventBridgeRole
+  RoleArn:
+    Description: ARN of EventBridge IAM role for executing StepFunction.
+    Value: !GetAtt EventBridgeRole.Arn  

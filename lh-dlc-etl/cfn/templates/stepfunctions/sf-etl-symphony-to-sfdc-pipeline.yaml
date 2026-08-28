@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-symphony-to-sfdc-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "StartAt": "symtosfdc_proc_scheduler-1",
+          "States": {
+            "symtosfdc_proc_scheduler-1": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-symphony_to_salesforce_insert-proc_call"
+                }
+              },
+              "Next": "symtosfdc_outbound_scheduler-2"
+            },
+            "symtosfdc_outbound_scheduler-2": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-symtosfdc-outbound",
+                "Arguments": {
+                  "--config_key": "symphony_to_salesforce-outbound_export"
+                }
+              },
+              "Next": "symtosfdc_update_scheduler-3"
+            },
+            "symtosfdc_update_scheduler-3": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-symtosfdc-update",
+                "Arguments": {
+                  "--config_key": "symphony_to_salesforce-outbound_data_upload"
+                }
+              },
+              "End": true
+            }
+          }
+        }

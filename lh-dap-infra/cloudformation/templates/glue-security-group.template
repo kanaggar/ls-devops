@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: AWS Glue service role and security group for Data Products deployed to the Platform.
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The VPC ID where the Glue security group will be created
+    Default: /vpc/nonprod/id
+
+  SecretsManagerVpcEndpointSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS Secrets Manager VPC Endpoint
+    Default: /vpc/security-group/nonprod/vpc-endpoint-secretsmanager
+
+  S3VpcEndpointSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS S3 VPC Endpoint
+    Default: /vpc/security-group/nonprod/vpc-endpoint-s3
+
+  GlueSecurityGroupParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the ID of the security group assigned to AWS Glue jobs
+    Default: /glue/security-group/nonprod/id
+
+
+Resources:
+
+  GlueSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub lh-${Environment}-glue-securitygroup
+      GroupDescription: The security group assigned to the AWS Glue jobs
+      VpcId: !Ref VpcId
+
+  GlueSecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt GlueSecurityGroup.GroupId
+      IpProtocol: tcp
+      FromPort: 0
+      ToPort: 65535
+      SourceSecurityGroupId: !Ref GlueSecurityGroup
+      Description: Self Reference
+
+  SecretsManagerVpcEndpointIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref SecretsManagerVpcEndpointSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 0
+      ToPort: 65535
+      SourceSecurityGroupId: !GetAtt GlueSecurityGroup.GroupId
+      Description: Allow all TCP traffic from AWS Glue security group
+
+  S3VpcEndpointIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !Ref S3VpcEndpointSecurityGroupId
+      IpProtocol: tcp
+      FromPort: 0
+      ToPort: 65535
+      SourceSecurityGroupId: !GetAtt GlueSecurityGroup.GroupId
+      Description: Allow all TCP traffic from AWS Glue security group
+
+  SecurityGroupParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the ID of the security group assigned to AWS Glue jobs
+      Name: !Ref GlueSecurityGroupParameterName
+      Value: !GetAtt GlueSecurityGroup.GroupId
+
+
+Outputs:
+
+  SecurityGroupId:
+    Description: The security group designated for AWS Glue jobs
+    Value: !GetAtt GlueSecurityGroup.GroupId

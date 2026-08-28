@@ -1,0 +1,15 @@
+{
+    "name": "AIDBExtractionTool",
+    "description": "Extracts and returns the metadata from the Approved Images Database.",
+    "parameters": {
+      "dynamic_parameters": [
+        {
+          "key": "input_aidb_metadata",
+          "type": "input",
+          "value": "",
+          "name": "Input Approved Images Database Metadata"
+        }
+      ]
+    },
+    "createdBy":"admin"
+  }

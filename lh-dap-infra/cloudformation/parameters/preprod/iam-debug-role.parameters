@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "AppName",
+    "ParameterValue": "lfs"
+  },
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "DisplayName",
+    "ParameterValue": "debug"
+  }
+]

@@ -1,0 +1,130 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcCIDR",
+    "ParameterValue": "10.24.32.0/21"
+  },
+  {
+    "ParameterKey": "PublicSubnet1CIDR",
+    "ParameterValue": "10.24.32.0/24"
+  },
+  {
+    "ParameterKey": "PublicSubnet2CIDR",
+    "ParameterValue": "10.24.33.0/24"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1CIDR",
+    "ParameterValue": "10.24.34.0/24"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2CIDR",
+    "ParameterValue": "10.24.35.0/24"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1CIDR",
+    "ParameterValue": "10.24.36.0/24"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet2CIDR",
+    "ParameterValue": "10.24.37.0/24"
+  },
+  {
+    "ParameterKey": "NatGateway1EIPAllocationId",
+    "ParameterValue": "/vpc/eip/nat-gateway-1/preprod/allocation-id"
+  },
+  {
+    "ParameterKey": "NatGateway2EIPAllocationId",
+    "ParameterValue": "/vpc/eip/nat-gateway-2/preprod/allocation-id"
+  },
+  {
+    "ParameterKey": "VpcIdParameterName",
+    "ParameterValue": "/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "VpcCidrParameterName",
+    "ParameterValue": "/vpc/preprod/cidr"
+  },
+  {
+    "ParameterKey": "PublicSubnet1IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/public-az1/id"
+  },
+  {
+    "ParameterKey": "PublicSubnet2IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/public-az2"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/private-az2/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/database-az1/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/private-az2/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/database-az1/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet2IdParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/database-az2/id"
+  },
+  {
+    "ParameterKey": "PublicSubnet1CidrParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/public-az1/cidr"
+  },
+  {
+    "ParameterKey": "PublicSubnet2CidrParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/public-az2/cidr"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1CidrParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/cidr"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2CidrParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/private-az2/cidr"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1CidrParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/database-az1/cidr"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet2CidrParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/database-az2/cidr"
+  },
+  {
+    "ParameterKey": "DatabaseRouteTable1ParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/route-table/database-az1/id"
+  },
+  {
+    "ParameterKey": "DatabaseRouteTable2ParameterName",
+    "ParameterValue": "/vpc/subnet/preprod/route-table/database-az2/id"
+  },
+  {
+    "ParameterKey": "SecretsManagerVpcEndpointSecurityGroupParameterName",
+    "ParameterValue": "/vpc/security-group/preprod/vpc-endpoint-secretsmanager"
+  },
+  {
+    "ParameterKey": "S3VpcEndpointSecurityGroupParameterName",
+    "ParameterValue": "/vpc/security-group/preprod/vpc-endpoint-s3"
+  },
+  {
+    "ParameterKey": "TgwCustomCIDR",
+    "ParameterValue": "10.191.11.28/32"
+  },
+  {
+    "ParameterKey": "TransitgatewayID",
+    "ParameterValue": "tgw-00deead881f63ca3f"
+  }
+]

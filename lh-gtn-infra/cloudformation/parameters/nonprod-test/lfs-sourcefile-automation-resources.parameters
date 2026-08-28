@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "SecretsManagerSecurityGroupId",
+    "ParameterValue": "/vpc/security-group/nonprod-test/vpc-endpoint-secretsmanager"
+  },
+  {
+    "ParameterKey": "SecurityGroupParameterName",
+    "ParameterValue": "/lfs/glue/security-group/nonprod-test/id"
+  }
+]

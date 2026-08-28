@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "GoldOutboundBucketArn",
+    "ParameterValue": "/s3/gold-layer/outbound/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "OutboundReadWriteRoleNameParameterName",
+    "ParameterValue": "/s3/gold-layer/outbound/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "OutboundReadWriteRoleArnParameterName",
+    "ParameterValue": "/s3/gold-layer/outbound/nonprod-test/arn"
+  }
+]

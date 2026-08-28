@@ -1,0 +1,72 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Application Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "glueetl": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "glueetl",
+                    "PythonVersion": "3",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/process/lfs-gj-pro-relay-one_touch_strips_invoices.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--enable-continuous-cloudwatch-log": "true",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--enable-metrics": "true",
+                    "--enable-spark-ui": "true",
+                    "--job-bookmark-option": "job-bookmark-disable",
+                    "--job-language": "python",
+                    "--spark-event-logs-path": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"
+                    },
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/common_relay_tsv2csv_conversion.py"
+                    },
+                    "--config_key": "relay-one_touch_strips_invoices-pro_load"
+                },
+                "Description": "it will extract relay one touch strips invoices report",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "4.0",
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-relay-one-touch-strips-invoices"
+                },
+                "NumberOfWorkers": 2,
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"
+                },
+                "Timeout": 280,
+                "WorkerType": "G.1X",
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "raw_to_process_load"
+                }
+            }
+        }
+    }
+}

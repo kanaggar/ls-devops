@@ -1,0 +1,314 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-pppp-mmit-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-mmit",
+          "States": {
+            "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-mmit": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-mmit",
+                "Arguments": {
+                  "--config_key": "sftp-mmit-bronze_load"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_drugs",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_drugs": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_drugs-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_drugs"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_drugs": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_drugs-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_medispan_bridge",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_medispan_bridge": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_medispan_bridge-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_medispan_bridge"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_medispan_bridge": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_medispan_bridge-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_ndc_bridge",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_ndc_bridge": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_ndc_bridge-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_ndc_bridge"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_ndc_bridge": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_ndc_bridge-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_plandetails",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_plandetails": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_plandetails-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_plandetails"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_plandetails": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_plandetails-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_planscontroller",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_planscontroller": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_planscontroller-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_planscontroller"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_planscontroller": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_planscontroller-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_restrictions",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_restrictions": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_restrictions-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_restrictions"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_restrictions": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_restrictions-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_sha_bridge",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_sha_bridge": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_sha_bridge-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_sha_bridge"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_sha_bridge": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_sha_bridge-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_states",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_states": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_states-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_states"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_states": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_states-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_statuses",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_statuses": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_statuses-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_statuses"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_statuses": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_statuses-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_zip_code",
+                  "States": {
+                    "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit_zip_code": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_zip_code-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_zip_code"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit_zip_code": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit",
+                        "Arguments": {
+                          "--config_key": "sftp-mmit_zip_code-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "End": true
+            }
+          }
+        }

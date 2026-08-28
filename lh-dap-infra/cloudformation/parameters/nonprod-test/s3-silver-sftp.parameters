@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "silver"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "sftp"
+  }
+]

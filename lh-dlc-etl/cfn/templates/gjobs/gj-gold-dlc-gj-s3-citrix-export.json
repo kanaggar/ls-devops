@@ -1,0 +1,75 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-s3-citrix-export.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-dwh-redshift"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export"
+                    },
+                    "--config_key": "redshift-citrix_ItemBranch-outbound_export",
+                    "--SSM_PARAMETER_NAME": {
+                        "Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"
+                    },
+                    "--enable-job-insights": "false",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_citrix.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                },
+                "Description": "job to export s3 to citrix",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 36
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 1,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"
+                },
+                "Timeout": 500,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                }
+            }
+        }
+    }
+}

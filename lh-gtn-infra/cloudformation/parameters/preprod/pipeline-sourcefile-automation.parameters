@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "ProjectName",
+    "ParameterValue": "gtn-sfa-docker"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/gtn-sfa-docker"
+  },
+   {
+    "ParameterKey": "Branch",
+    "ParameterValue": "master"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  }
+]

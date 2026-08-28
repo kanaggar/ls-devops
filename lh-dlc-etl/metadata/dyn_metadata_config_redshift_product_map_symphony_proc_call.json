@@ -1,0 +1,29 @@
+[
+    {
+        "ID-Key": "redshift-product-map-symphony-proc-call",
+        "create_date": "2024-09-03 10:35:20",
+        "app_name": "redshift-product-map-symphony-proc-call",
+        "base_s3_output_path": "",
+        "csv_schema": "",
+        "expected_src_schema": "",
+        "filename": "",
+        "files_output_count": "",
+        "get_sns_topic_details": "failed",
+        "incremental_fetch_expr": "",
+        "ingestion_subject": "",
+        "is_active": "Y",
+        "list_of_cols_to_exclude": "",
+        "procedure_to_call": "rdb.product_map_symphony()",
+        "processing_zone": "redshift_proc_end",
+        "query": "",
+        "RDS_pickup_location": "",
+        "redshift_schema": "rdb",
+        "secret_name": "lh-{ENV}-sm-redshift-etl-user",
+        "secret_region_name": "{AWS_REGION_NAME}",
+        "source": "lh",
+        "source_location": "",
+        "target_table_name": "",
+        "update_date": "2024-09-03 10:35:20",
+        "wf_name": "lh-${ENV}-dlc-sf-etl-pppp-symphony-trx-pipeline"
+    }
+]

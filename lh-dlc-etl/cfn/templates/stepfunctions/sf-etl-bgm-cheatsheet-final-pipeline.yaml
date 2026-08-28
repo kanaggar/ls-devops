@@ -1,0 +1,68 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-bgm-cheatsheet-final-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A state machine to orchestrate DLC pipeline",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-bgm-cheatsheet-final-pipeline",
+                  "--app_name": "BGM_CHEATSHEET_FINAL_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "BGM_Cheatsheet_Final-proc_call"
+            },
+            "BGM_Cheatsheet_Final-proc_call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-bgm_cheatsheet_final-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-bgm-cheatsheet-final-pipeline",
+                  "--app_name": "BGM_CHEATSHEET_FINAL_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

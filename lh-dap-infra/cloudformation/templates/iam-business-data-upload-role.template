@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: IAM Role assumed by business personel to perform data uploads to the bronze inbound S3 bucket
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  RoleName:
+    Type: String
+    Description: The name of the devops role
+    Default: LFS_LH_NonProd_BusinessDataUpload
+
+  OktaSamlIdpArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SAML IdP ARN
+    Default: /iam/saml/okta/nonprod/arn
+
+  BronzeInboundBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The bronze inbound S3 bucket ARN
+    Default: /s3/bronze-layer/inbound/nonprod/arn  
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  DevOpsRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OktaSamlIdpArn
+            Action:
+            - sts:AssumeRoleWithSAML
+            Condition:
+              StringEquals:
+                "SAML:aud": "https://signin.aws.amazon.com/saml"
+      Description: Allow upload to S3 bronze inbound bucket
+      RoleName: !Ref RoleName
+      Policies:
+        - PolicyName: GetAndPassRole
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - iam:GetRole
+                - iam:PassRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/*"
+        - PolicyName: AllowUploadToS3
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - s3:Describe*
+                - s3:Get*
+                - s3:List*
+                - s3:PutObject
+                Resource: !Ref BronzeInboundBucketArn
+              - Effect: Allow
+                Action:
+                - s3:Describe*
+                - s3:Get*
+                - s3:List*
+                - s3:PutObject
+                Resource: !Sub "${BronzeInboundBucketArn}/*"
+      Tags:
+        - Key: Name
+          Value: !Ref RoleName
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  RoleName:
+    Description: The devops role name
+    Value: !Ref DevOpsRole
+
+  RoleArn:
+    Description: The devops role ARN
+    Value: !GetAtt DevOpsRole.Arn

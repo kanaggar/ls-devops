@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "SilverLayerReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/silver-layer/glue-rw-role/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "SilverLayerReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/silver-layer/glue-rw-role/nonprod-test/arn"
+  }
+]

@@ -1,0 +1,110 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template for Step Function workflow for JDE to Redshift adhoc job
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc-kaiser
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "lh-bronze-dlc-gj-jde-data-extraction-adhoc"
+            },
+            "lh-bronze-dlc-gj-jde-data-extraction-adhoc": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_bronze",
+                  "--query_file_name": "jde_kaiser_extract_query.sql",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kaiser_extract_query"  
+                }
+              },
+              "Next": "lh-silver-dlc-gj-jde-data-load-adhoc"
+            },
+            "lh-silver-dlc-gj-jde-data-load-adhoc": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_silver",
+                  "--query_file_name": "jde_kaiser_extract_query.sql",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kaiser_extract_query"
+                }
+              },
+              "Next": "lh-gold-dlc-gj-jde-data-load-adhoc"
+            },
+            "lh-gold-dlc-gj-jde-data-load-adhoc": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_gold",
+                  "--query_file_name": "jde_kaiser_extract_query.sql",
+                  "--target_table_name": "rdb.stg_jde_kaiser_direct_data",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kaiser_extract_query"  
+                }
+              },
+              "Next": "lh-gold-dlc-gj-jde-proc-call-adhoc"
+            },
+            "lh-gold-dlc-gj-jde-proc-call-adhoc": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                  "--target_table_name": "rdb.stg_jde_direct_shipment_data",
+                  "--proc_name": "dwh.STG_JDE_DIRECT_SHIPMENT_DATA()",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kaiser_extract_query"  
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

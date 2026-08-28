@@ -1,0 +1,99 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: IAM Role assumed by business personnel to perform uploads to the bronze inbound S3 bucket
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  RoleName:
+    Type: String
+    Description: The name of the devops role
+    Default: LFS_LH_NonProd_DataUploader
+
+  OktaSamlIdpArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SAML IdP ARN
+    Default: /iam/saml/okta/nonprod/arn
+
+  BronzeInboundBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The bronze inbound S3 bucket ARN
+    Default: /s3/bronze-layer/inbound/nonprod/arn  
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  DataUploaderRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OktaSamlIdpArn
+            Action:
+              - sts:AssumeRoleWithSAML
+            Condition:
+              StringEquals:
+                "SAML:aud": "https://signin.aws.amazon.com/saml"
+      Description: Allow upload to S3 bronze inbound bucket
+      RoleName: !Ref RoleName
+      Policies:
+        - PolicyName: AllowUploadToS3
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketVersioning
+                  - s3:ListBucketVersions
+                Resource: !Ref BronzeInboundBucketArn
+              - Effect: Allow
+                Action:
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                  - s3:GetObject
+                  - s3:GetObjectACL
+                  - s3:GetObjectTagging
+                  - s3:GetObjectVersion
+                  - s3:GetObjectVersionTagging
+                  - s3:PutObject
+                  - s3:PutObjectACL
+                Resource: !Sub "${BronzeInboundBucketArn}/lfsj/*"
+              - Effect: Deny
+                Action:
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                Resource: !Sub "${BronzeInboundBucketArn}/lfsj/"
+      Tags:
+        - Key: Name
+          Value: !Ref RoleName
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  RoleName:
+    Description: The devops role name
+    Value: !Ref DataUploaderRole
+
+  RoleArn:
+    Description: The devops role ARN
+    Value: !GetAtt DataUploaderRole.Arn

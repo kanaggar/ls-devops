@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "salesforce"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/salesforce/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/salesforce/nonprod-test/arn"
+  }
+]

@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "silver"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "lfsj"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/silver-layer/datasource/lfsj/nonprod/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/silver-layer/datasource/lfsj/nonprod/arn"
+  }
+]

@@ -1,0 +1,63 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-commercial-us-cash.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--config_key": "citrix-us_cash_pull_units-silver_load",
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash"
+                    },
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/us_cash.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--additional-python-modules": "openpyxl>=3.1.2, python-calamine, pandas>=2, , fsspec>=2022.11.0"
+                },
+                "Description": "Job to Convert from Excel to CSV  and skip rows to US Cash - Silver layer",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 36
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 1,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"
+                },
+                "Timeout": 121,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "citrix_bronze_to_silver_load"
+                }
+            }
+        }
+    }
+}

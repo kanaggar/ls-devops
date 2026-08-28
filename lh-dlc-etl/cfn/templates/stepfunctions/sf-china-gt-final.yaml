@@ -1,0 +1,533 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-china-gt-final-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "China_GT_Final",
+              "StartAt": "Workflow started successfully",
+              "States": {
+                "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-china-gt-final-pipeline",
+                      "--app_name": "CHINA_GT_FINAL_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-gt-ci-so"
+                },
+                "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-gt-ci-so": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                    "Arguments": {
+                      "--config_key": "citrix-china_final_gt_main_src-bronze_load"
+                    }
+                  },
+                  "Next": "Parallel (1)"
+                },
+                "Parallel (1)": {
+                  "Type": "Parallel",
+                  "Next": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-china-gt-final",
+                      "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-china-gt-final": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-china-gt-final",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_main-bronze_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "ka_list_gt_ch-bronze_load",
+                      "States": {
+                        "ka_list_gt_ch-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_ka_list_gt_ch-bronze_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "cpd_trgt_gt_ch-bronze_load",
+                      "States": {
+                        "cpd_trgt_gt_ch-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_cpd_trgt_gt_ch-bronze_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "dif_trgt_gt_ch-bronze_load",
+                      "States": {
+                        "dif_trgt_gt_ch-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_dif_trgt_gt_ch-bronze_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "tableau_user_access-bronze_load",
+                      "States": {
+                        "tableau_user_access-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_tableau_user_access-bronze_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jnj_calendar-bronze_load",
+                      "States": {
+                        "jnj_calendar-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_jnj_calendar-bronze_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ]
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "cpd_trgt_gt_ch-silver_load",
+                      "States": {
+                        "cpd_trgt_gt_ch-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_cpd_trgt_gt_ch-silver_load"
+                            }
+                          },
+                          "Next": "cpd_trgt_gt_ch-gold_load"
+                        },
+                        "cpd_trgt_gt_ch-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_cpd_trgt_gt_ch-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "dif_trgt_gt_ch-silver_load",
+                      "States": {
+                        "dif_trgt_gt_ch-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_dif_trgt_gt_ch-silver_load"
+                            }
+                          },
+                          "Next": "dif_trgt_gt_ch-gold_load"
+                        },
+                        "dif_trgt_gt_ch-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_dif_trgt_gt_ch-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "ka_list_gt_ch-silver_load",
+                      "States": {
+                        "ka_list_gt_ch-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_ka_list_gt_ch-silver_load"
+                            }
+                          },
+                          "Next": "ka_list_gt_ch-gold_load"
+                        },
+                        "ka_list_gt_ch-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_ka_list_gt_ch-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "active_rep_file-silver_load",
+                      "States": {
+                        "active_rep_file-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_active_rep_file-silver_load"
+                            }
+                          },
+                          "Next": "active_rep_file-gold_load"
+                        },
+                        "active_rep_file-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_active_rep_file-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "mtr_otverio_act-silver_load",
+                      "States": {
+                        "mtr_otverio_act-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_mtr_otverio_act-silver_load"
+                            }
+                          },
+                          "Next": "mtr_otverio_act-gold_load"
+                        },
+                        "mtr_otverio_act-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_mtr_otverio_act-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "mtr_veriovue_act-silver_load",
+                      "States": {
+                        "mtr_veriovue_act-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_mtr_veriovue_act-silver_load"
+                            }
+                          },
+                          "Next": "mtr_veriovue_act-gold_load"
+                        },
+                        "mtr_veriovue_act-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_mtr_veriovue_act-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "nts_actuals-silver_load",
+                      "States": {
+                        "nts_actuals-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_nts_actuals-silver_load"
+                            }
+                          },
+                          "Next": "nts_actuals-gold_load"
+                        },
+                        "nts_actuals-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_nts_actuals-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "nts_targets-silver_load",
+                      "States": {
+                        "nts_targets-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_nts_targets-silver_load"
+                            }
+                          },
+                          "Next": "nts_targets-gold_load"
+                        },
+                        "nts_targets-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_nts_targets-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "strip_so_actl-silver_load",
+                      "States": {
+                        "strip_so_actl-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_strip_so_actl-silver_load"
+                            }
+                          },
+                          "Next": "strip_so_actl-gold_load"
+                        },
+                        "strip_so_actl-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_strip_so_actl-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "strip_so_tgt-silver_load",
+                      "States": {
+                        "strip_so_tgt-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_strip_so_tgt-silver_load"
+                            }
+                          },
+                          "Next": "strip_so_tgt-gold_load"
+                        },
+                        "strip_so_tgt-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_strip_so_tgt-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jnj_calendar-silver_load",
+                      "States": {
+                        "jnj_calendar-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_jnj_calendar-silver_load"
+                            }
+                          },
+                          "Next": "jnj_calendar-gold_load"
+                        },
+                        "jnj_calendar-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_jnj_calendar-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "tableau_user_access-silver_load",
+                      "States": {
+                        "tableau_user_access-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_tableau_user_access-silver_load"
+                            }
+                          },
+                          "Next": "tableau_user_access-gold_load"
+                        },
+                        "tableau_user_access-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                            "Arguments": {
+                              "--config_key": "citrix-china_final_gt_tableau_user_access-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "redshift-china_gt_final_in_stg-proc_call"
+                },
+                "redshift-china_gt_final_in_stg-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-china_gt_final_in_stg-proc_call"
+                    }
+                  },
+                  "Next": "redshift-china_gt_final_in_fact-proc_call"
+                },
+                "redshift-china_gt_final_in_fact-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-china_gt_final_in_fact-proc_call"
+                    }
+                  },
+                  "Next": "redshift-china_gt_final_in_agg-proc_call"
+                },
+                "redshift-china_gt_final_in_agg-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-china_gt_final_in_agg-proc_call"
+                    }
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-china-gt-final-pipeline",
+                      "--app_name": "CHINA_GT_FINAL_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }

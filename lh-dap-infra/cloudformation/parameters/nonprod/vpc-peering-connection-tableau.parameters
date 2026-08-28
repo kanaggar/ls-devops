@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "PeerVpcId",
+    "ParameterValue": "vpc-08ad0790969865d9f"
+  },
+  {
+    "ParameterKey": "PeerOwnerId",
+    "ParameterValue": "975040356347"
+  }
+]

@@ -1,0 +1,679 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: ${Environment}
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-lfsj-project
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "WORKFLOW STARTED SUCCESSFULLY",
+              "States": {
+                "WORKFLOW STARTED SUCCESSFULLY": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-lfsj-project",
+                      "--app_name": "LFSJ_PROJECT_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "jp_adjusted_hospital_special_price-bronze_load",
+                      "States": {
+                        "jp_adjusted_hospital_special_price-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_adjusted_hospital_special_price-bronze_load"
+                            }
+                          },
+                          "Next": "jp_adjusted_hospital_special_price-silver_load"
+                        },
+                        "jp_adjusted_hospital_special_price-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_adjusted_hospital_special_price-silver_load"
+                            }
+                          },
+                          "Next": "jp_adjusted_hospital_special_price-gold_load"
+                        },
+                        "jp_adjusted_hospital_special_price-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_adjusted_hospital_special_price-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_head_distributor_for_display-bronze_load",
+                      "States": {
+                        "jp_head_distributor_for_display-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_head_distributor_for_display-bronze_load"
+                            }
+                          },
+                          "Next": "jp_head_distributor_for_display-silver_load"
+                        },
+                        "jp_head_distributor_for_display-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_head_distributor_for_display-silver_load"
+                            }
+                          },
+                          "Next": "jp_head_distributor_for_display-gold_load"
+                        },
+                        "jp_head_distributor_for_display-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_head_distributor_for_display-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_head_distributor_grouping-bronze_load",
+                      "States": {
+                        "jp_head_distributor_grouping-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_head_distributor_grouping-bronze_load"
+                            }
+                          },
+                          "Next": "jp_head_distributor_grouping-silver_load"
+                        },
+                        "jp_head_distributor_grouping-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_head_distributor_grouping-silver_load"
+                            }
+                          },
+                          "Next": "jp_head_distributor_grouping-gold_load"
+                        },
+                        "jp_head_distributor_grouping-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_head_distributor_grouping-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_hospital_grouping-bronze_load",
+                      "States": {
+                        "jp_hospital_grouping-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_hospital_grouping-bronze_load"
+                            }
+                          },
+                          "Next": "jp_hospital_grouping-silver_load"
+                        },
+                        "jp_hospital_grouping-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_hospital_grouping-silver_load"
+                            }
+                          },
+                          "Next": "jp_hospital_grouping-gold_load"
+                        },
+                        "jp_hospital_grouping-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_hospital_grouping-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_item_grouping-bronze_load",
+                      "States": {
+                        "jp_item_grouping-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_item_grouping-bronze_load"
+                            }
+                          },
+                          "Next": "jp_item_grouping-silver_load"
+                        },
+                        "jp_item_grouping-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_item_grouping-silver_load"
+                            }
+                          },
+                          "Next": "jp_item_grouping-gold_load"
+                        },
+                        "jp_item_grouping-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_item_grouping-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_item_number_mapping-bronze_load",
+                      "States": {
+                        "jp_item_number_mapping-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_item_number_mapping-bronze_load"
+                            }
+                          },
+                          "Next": "jp_item_number_mapping-silver_load"
+                        },
+                        "jp_item_number_mapping-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_item_number_mapping-silver_load"
+                            }
+                          },
+                          "Next": "jp_item_number_mapping-gold_load"
+                        },
+                        "jp_item_number_mapping-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_item_number_mapping-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_lfsj_calendar-bronze_load",
+                      "States": {
+                        "jp_lfsj_calendar-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_lfsj_calendar-bronze_load"
+                            }
+                          },
+                          "Next": "jp_lfsj_calendar-silver_load"
+                        },
+                        "jp_lfsj_calendar-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_lfsj_calendar-silver_load"
+                            }
+                          },
+                          "Next": "jp_lfsj_calendar-gold_load"
+                        },
+                        "jp_lfsj_calendar-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_lfsj_calendar-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_organization_hierarchy-bronze_load",
+                      "States": {
+                        "jp_organization_hierarchy-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_organization_hierarchy-bronze_load"
+                            }
+                          },
+                          "Next": "jp_organization_hierarchy-silver_load"
+                        },
+                        "jp_organization_hierarchy-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_organization_hierarchy-silver_load"
+                            }
+                          },
+                          "Next": "jp_organization_hierarchy-gold_load"
+                        },
+                        "jp_organization_hierarchy-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_organization_hierarchy-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_organization-bronze_load",
+                      "States": {
+                        "jp_organization-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_organization-bronze_load"
+                            }
+                          },
+                          "Next": "jp_organization-silver_load"
+                        },
+                        "jp_organization-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_organization-silver_load"
+                            }
+                          },
+                          "Next": "jp_organization-gold_load"
+                        },
+                        "jp_organization-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_organization-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_sales_rep_historical-bronze_load",
+                      "States": {
+                        "jp_sales_rep_historical-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_historical-bronze_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep_historical-silver_load"
+                        },
+                        "jp_sales_rep_historical-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_historical-silver_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep_historical-gold_load"
+                        },
+                        "jp_sales_rep_historical-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_historical-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_sales_rep_hospital_historical-bronze_load",
+                      "States": {
+                        "jp_sales_rep_hospital_historical-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_hospital_historical-bronze_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep_hospital_historical-silver_load"
+                        },
+                        "jp_sales_rep_hospital_historical-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_hospital_historical-silver_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep_hospital_historical-gold_load"
+                        },
+                        "jp_sales_rep_hospital_historical-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_hospital_historical-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_sales_rep_hospital-bronze_load",
+                      "States": {
+                        "jp_sales_rep_hospital-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_hospital-bronze_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep_hospital-silver_load"
+                        },
+                        "jp_sales_rep_hospital-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_hospital-silver_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep_hospital-gold_load"
+                        },
+                        "jp_sales_rep_hospital-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep_hospital-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_sales_rep-bronze_load",
+                      "States": {
+                        "jp_sales_rep-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep-bronze_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep-silver_load"
+                        },
+                        "jp_sales_rep-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep-silver_load"
+                            }
+                          },
+                          "Next": "jp_sales_rep-gold_load"
+                        },
+                        "jp_sales_rep-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sales_rep-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_sell_out_minus_master-bronze_load",
+                      "States": {
+                        "jp_sell_out_minus_master-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sell_out_minus_master-bronze_load"
+                            }
+                          },
+                          "Next": "jp_sell_out_minus_master-silver_load"
+                        },
+                        "jp_sell_out_minus_master-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sell_out_minus_master-silver_load"
+                            }
+                          },
+                          "Next": "jp_sell_out_minus_master-gold_load"
+                        },
+                        "jp_sell_out_minus_master-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sell_out_minus_master-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_sell_out_njt-bronze_load",
+                      "States": {
+                        "jp_sell_out_njt-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sell_out_njt-bronze_load"
+                            }
+                          },
+                          "Next": "jp_sell_out_njt-silver_load"
+                        },
+                        "jp_sell_out_njt-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_sell_out_njt-silver_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "jp_target_hospital-bronze_load",
+                      "States": {
+                        "jp_target_hospital-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_target_hospital-bronze_load"
+                            }
+                          },
+                          "Next": "jp_target_hospital-silver_load"
+                        },
+                        "jp_target_hospital-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_target_hospital-silver_load"
+                            }
+                          },
+                          "Next": "jp_target_hospital-gold_load"
+                        },
+                        "jp_target_hospital-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-project",
+                            "Arguments": {
+                              "--config_key": "lfsj-jp_target_hospital-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "jp_sell_out_njt-gold_load"
+                },
+                "jp_sell_out_njt-gold_load": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-njt-lfsj-project",
+                    "Arguments": {
+                      "--config_key": "lfsj-jp_sell_out_njt-gold_load"
+                    }
+                  },
+                  "Next": "redshift-lfsj_project_in_dmn-proc_call"
+                },
+                "redshift-lfsj_project_in_dmn-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-lfsj_project_in_dmn-proc_call"
+                    }
+                  },
+                  "Next": "redshift-lfsj_project_in_agg-proc_call"
+                },
+                "redshift-lfsj_project_in_agg-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-lfsj_project_in_agg-proc_call"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

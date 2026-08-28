@@ -1,0 +1,411 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-essbase-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-essbase-pipeline",
+                  "--app_name": "ESSBASE_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-product-hierarchy",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-product-hierarchy": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_product_hierarchy-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-product-hierarchy"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-product-hierarchy": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_product_hierarchy-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-product-hierarchy"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-product-hierarchy": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_product_hierarchy-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-entity-hierarchy",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-entity-hierarchy": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_entity_hierarchy-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-entity-hierarchy"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-entity-hierarchy": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_entity_hierarchy-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-entity-hierarchy"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-entity-hierarchy": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_entity_hierarchy-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-nts-kpi-plan",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-nts-kpi-plan": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_kpi_plan-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-nts-kpi-plan"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-nts-kpi-plan": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_kpi_plan-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-nts-kpi-plan"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-nts-kpi-plan": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_kpi_plan-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-nts-actl-reported",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-nts-actl-reported": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_actl_reported-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-nts-actl-reported"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-nts-actl-reported": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_actl_reported-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-nts-actl-reported"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-nts-actl-reported": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_actl_reported-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-units-kpi-plan",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-units-kpi-plan": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_units_kpi_plan-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-units-kpi-plan"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-units-kpi-plan": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_units_kpi_plan-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-units-kpi-plan"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-units-kpi-plan": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_units_kpi_plan-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-jde-sku",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-jde-sku": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_jde_sku-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-jde-sku"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-jde-sku": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_jde_sku-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-jde-sku"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-jde-sku": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_jde_sku-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-units-kpi-actl",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-units-kpi-actl": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_units_kpi_actl-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-units-kpi-actl"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-units-kpi-actl": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_units_kpi_actl-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-units-kpi-actl"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-units-kpi-actl": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_units_kpi_actl-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-nts-actl-constant",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-nts-actl-constant": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_actl_constant-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-nts-actl-constant"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-nts-actl-constant": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_actl_constant-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-nts-actl-constant"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-nts-actl-constant": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-essbase_nts_actl_constant-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_stage_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_stage_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-s3_essbase_stage-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_dimension_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_dimension_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-s3_essbase_dimension-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_fact_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_fact_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-s3_essbase_fact-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_agg_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-s3_essbase_agg_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-s3_essbase_agg-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-essbase-pipeline",
+                  "--app_name": "ESSBASE_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

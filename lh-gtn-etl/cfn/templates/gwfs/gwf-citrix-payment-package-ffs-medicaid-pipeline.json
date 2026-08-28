@@ -1,0 +1,179 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow Payment Package",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+      "PaymentPackageGlueWorkflow":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-citrix-payment-package-ffs-medicaid-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	  "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-payment_package_ffs_medicaid_wf_success_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(15 06 16 * ? *)",
+            "StartOnCreation": true,
+            "WorkflowName":{
+               "Ref":"PaymentPackageGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-payment-package-ffs-medicaid-report-success-notification-start"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_ffs_medicaid_raw_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-payment-package-ffs-medicaid-report-success-notification-start"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"PaymentPackageGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-payment-package"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_ffs_medicaid_pro_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-payment-package"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"PaymentPackageGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-payment-package-ffs-medicaid"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger2"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_ffs_medicaid_prep_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-payment-package-ffs-medicaid"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"PaymentPackageGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-payment-package-ffs-medicaid"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger3"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_ffs_medicaid_upsert_master_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-payment-package-ffs-medicaid"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"PaymentPackageGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-payment-package-ffs-medicaid-rep-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-payment_package_ffs_medicaid_wf_success_notification_end"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-payment-package-ffs-medicaid-rep-master-upsert"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"PaymentPackageGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-payment-package-ffs-medicaid-report-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

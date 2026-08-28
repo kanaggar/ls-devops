@@ -1,0 +1,114 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Role to allow S3 data copies from silver layer to RedShift
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  RedshiftReadWriteRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift read/write role name
+    Default: /iam/silver-layer/redshift-rw-role/nonprod/name
+
+  RedshiftReadWriteRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift read/write role ARN
+    Default: /iam/silver-layer/redshift-rw-role/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  RedshiftReadWriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-iam-redshift-rw-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - redshift.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to redshift
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonRedshiftAllCommandsFullAccess
+      Policies:
+        - PolicyName: AWSRedshiftServicePolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - s3:GetBucketLocation
+                - s3:ListBucket
+                - s3:ListAllMyBuckets
+                - s3:GetBucketAcl
+                - s3:GetObject
+                Resource:
+                - arn:aws:s3:::lh*silver*
+                - arn:aws:s3:::lh*silver*/*
+                - arn:aws:s3:::lh*temp*
+                - arn:aws:s3:::lh*temp*/*
+              - Effect: Allow
+                Action: 
+                - redshift:UnloadCommand
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                - s3:PutObject
+                - s3:GetBucketLocation
+                Resource:
+                - !Sub arn:aws:s3:::lh-${Environment}-gold-outbound-${AWS::Region}-${AWS::AccountId}
+                - !Sub arn:aws:s3:::lh-${Environment}-gold-outbound-${AWS::Region}-${AWS::AccountId}/*
+
+  RedshiftReadWriteRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the redshift read/write role name
+      Name: !Ref RedshiftReadWriteRoleNameParameterName
+      Value: !Ref RedshiftReadWriteRole
+      Tags:
+        Name: !Ref RedshiftReadWriteRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  RedshiftReadWriteRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer read/write role ARN
+      Name: !Ref RedshiftReadWriteRoleArnParameterName
+      Value: !GetAtt RedshiftReadWriteRole.Arn
+      Tags:
+        Name: !Ref RedshiftReadWriteRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Redshift read/write role name
+    Value: !GetAtt RedshiftReadWriteRole.Arn
+
+  RoleName:
+    Description: Redshift read/write role ARN
+    Value: !Ref RedshiftReadWriteRole

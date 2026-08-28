@@ -1,0 +1,78 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: IAM Role assumed by Engineers to perform day to day job functions
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  OktaSamlIdpArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SAML IdP ARN
+    Default: /iam/saml/okta/nonprod/arn
+
+  RoleName:
+    Type: String
+    Description: The name of the devops role
+    Default: LFS_LH_NonProd_Engineer
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  EngineerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OktaSamlIdpArn
+            Action:
+            - sts:AssumeRoleWithSAML
+            Condition:
+              StringEquals:
+                "SAML:aud": "https://signin.aws.amazon.com/saml"
+      Description: Engineer power user access
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/PowerUserAccess
+      RoleName: !Ref RoleName
+      Policies:
+        - PolicyName: GetAndPassRole
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - iam:GetRole
+                - iam:PassRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/*"
+      Tags:
+        - Key: Name
+          Value: !Ref RoleName
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  RoleName:
+    Description: The devops role name
+    Value: !Ref EngineerRole
+
+  RoleArn:
+    Description: The devops role ARN
+    Value: !GetAtt EngineerRole.Arn

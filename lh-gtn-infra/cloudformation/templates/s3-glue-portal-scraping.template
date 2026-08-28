@@ -1,0 +1,51 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket that stores portal scraping raw data files
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  GluePortalScrapingBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-${DataProductName}-portal-scraping-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-portal-scraping-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+
+Outputs:
+
+  GluePortalScrapingBucket:
+    Description: A reference to the AWS Glue portal scraping data bucket
+    Value: !Ref GluePortalScrapingBucket
+
+  GluePortalScrapingBucketArn:
+    Description: A reference to the AWS Glue portal scraping data bucket ARN
+    Value: !GetAtt GluePortalScrapingBucket.Arn

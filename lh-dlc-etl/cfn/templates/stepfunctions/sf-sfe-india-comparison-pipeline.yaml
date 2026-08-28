@@ -1,0 +1,366 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-sfe-india-comparison-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "Workflow to compare all SFE_INDIA tables",
+              "StartAt": "redshift_fct_sfe_india_coaching",
+              "States": {
+                "redshift_fct_sfe_india_coaching": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_coaching"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_dif"
+                },
+                "redshift_fct_sfe_india_dif": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_dif"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_hcp_calls"
+                },
+                "redshift_fct_sfe_india_hcp_calls": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_hcp_calls"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_hp_or_targeted_calls"
+                },
+                "redshift_fct_sfe_india_hp_or_targeted_calls": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_hp_or_targeted_calls"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_ph_calls"
+                },
+                "redshift_fct_sfe_india_ph_calls": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_ph_calls"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_reach"
+                },
+                "redshift_fct_sfe_india_reach": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_reach"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_remote_calls"
+                },
+                "redshift_fct_sfe_india_remote_calls": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_remote_calls"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_reps_coached"
+                },
+                "redshift_fct_sfe_india_reps_coached": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_reps_coached"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_so_iso_strip_volume"
+                },
+                "redshift_fct_sfe_india_so_iso_strip_volume": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_so_iso_strip_volume"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_so_meter_volume_cy"
+                },
+                "redshift_fct_sfe_india_so_meter_volume_cy": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_so_meter_volume_cy"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_so_meter_volume_ly"
+                },
+                "redshift_fct_sfe_india_so_meter_volume_ly": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_so_meter_volume_ly"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_so_strip_value"
+                },
+                "redshift_fct_sfe_india_so_strip_value": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_so_strip_value"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_so_strip_volume_cy"
+                },
+                "redshift_fct_sfe_india_so_strip_volume_cy": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_so_strip_volume_cy"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_so_strip_volume_ly"
+                },
+                "redshift_fct_sfe_india_so_strip_volume_ly": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_so_strip_volume_ly"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_total_calls"
+                },
+                "redshift_fct_sfe_india_total_calls": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_total_calls"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_total_hp_customers"
+                },
+                "redshift_fct_sfe_india_total_hp_customers": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_total_hp_customers"
+                    }
+                  },
+                  "Next": "redshift_fct_sfe_india_ytp_tgt"
+                },
+                "redshift_fct_sfe_india_ytp_tgt": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_sfe_india_ytp_tgt"
+                    }
+                  },
+                  "Next": "redshift_fct_year_in_dashboard"
+                },
+                "redshift_fct_year_in_dashboard": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "dwh.fct_year_in_dashboard"
+                    }
+                  },
+                  "Next": "redshift_bs_sfe_india_universe"
+                },
+                "redshift_bs_sfe_india_universe": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.bs_sfe_india_universe"
+                    }
+                  },
+                  "Next": "redshift_bs_sfe_india_presto_activity"
+                },
+                "redshift_bs_sfe_india_presto_activity": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.bs_sfe_india_presto_activity"
+                    }
+                  },
+                  "Next": "redshift_bs_sfe_india_retail"
+                },
+                "redshift_bs_sfe_india_retail": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.bs_sfe_india_retail"
+                    }
+                  },
+                  "Next": "redshift_bs_sfe_india_terr_mapping"
+                },
+                "redshift_bs_sfe_india_terr_mapping": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.bs_sfe_india_terr_mapping"
+                    }
+                  },
+                  "Next": "redshift_bs_sfe_india_targets"
+                },
+                "redshift_bs_sfe_india_targets": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.bs_sfe_india_targets"
+                    }
+                  },
+                  "Next": "redshift_bs_sfe_india_coaching"
+                },
+                "redshift_bs_sfe_india_coaching": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.bs_sfe_india_coaching"
+                    }
+                  },
+                  "Next": "redshift_stg_sfe_india_universe"
+                },
+                "redshift_stg_sfe_india_universe": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_sfe_india_universe"
+                    }
+                  },
+                  "Next": "redshift_stg_sfe_india_presto_activity"
+                },
+                "redshift_stg_sfe_india_presto_activity": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_sfe_india_presto_activity"
+                    }
+                  },
+                  "Next": "redshift_stg_sfe_india_retail"
+                },
+                "redshift_stg_sfe_india_retail": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_sfe_india_retail"
+                    }
+                  },
+                  "Next": "redshift_stg_sfe_india_terr_mapping"
+                },
+                "redshift_stg_sfe_india_terr_mapping": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_sfe_india_terr_mapping"
+                    }
+                  },
+                  "Next": "redshift_stg_sfe_india_targets"
+                },
+                "redshift_stg_sfe_india_targets": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_sfe_india_targets"
+                    }
+                  },
+                  "Next": "redshift_stg_sfe_india_coaching"
+                },
+                "redshift_stg_sfe_india_coaching": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_sfe_india_coaching"
+                    }
+                  },
+                  "Next": "workflow status notification"
+                },
+                "workflow status notification": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare-notification"
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

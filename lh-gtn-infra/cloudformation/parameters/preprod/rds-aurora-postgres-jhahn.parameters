@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "SNSTopicEmail",
+    "ParameterValue": "jhahn@lifescan.com"
+  },
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lfs-preprod-aurora-postgres-jhahn"
+  },
+  {
+    "ParameterKey": "DBClusterIdentifier",
+    "ParameterValue": "lfs-rds-db-gtn-jhahn"
+  },
+  {
+    "ParameterKey": "TopicName",
+    "ParameterValue": "lfs-preprod-aurora-postgres-jhahn"
+  }
+]

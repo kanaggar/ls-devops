@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: IAM Role assumed by business personnel to SalesForce S3 bucket
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+  RoleName:
+    Type: String
+    Description: The name of the devops role
+    Default: LFS_LH_Non-Prod_SalesForceS3Bucket
+  OktaSamlIdpArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SAML IdP ARN
+    Default: /iam/saml/okta/nonprod/arn
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+  SalesForceBucketRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OktaSamlIdpArn
+            Action:
+              - sts:AssumeRoleWithSAML
+            Condition:
+              StringEquals:
+                "SAML:aud": "https://signin.aws.amazon.com/saml"
+      Description: Allow access to SalesForce S3 bucket
+      RoleName: !Ref RoleName
+      Policies:
+        - PolicyName: AccessSFS3Bucket
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:ListBucket
+                  - s3:GetBucketVersioning
+                  - s3:ListBucketVersions
+                Resource: !Sub "arn:aws:s3:::lh-${Environment}-pocsalesforce-${AWS::Region}-${AWS::AccountId}"
+              - Effect: Allow
+                Action:
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                  - s3:GetObject
+                  - s3:GetObjectACL
+                  - s3:GetObjectTagging
+                  - s3:GetObjectVersion
+                  - s3:GetObjectVersionTagging
+                  - s3:PutObject
+                  - s3:PutObjectACL
+                Resource: !Sub "arn:aws:s3:::lh-${Environment}-pocsalesforce-${AWS::Region}-${AWS::AccountId}/salesforcepoc/*"
+              - Effect: Deny
+                Action:
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                Resource: !Sub "arn:aws:s3:::lh-${Environment}-pocsalesforce-${AWS::Region}-${AWS::AccountId}/salesforcepoc/"
+      Tags:
+        - Key: Name
+          Value: !Ref RoleName
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  RoleName:
+    Description: The devops role name
+    Value: !Ref SalesForceBucketRole
+
+  RoleArn:
+    Description: The devops role ARN
+    Value: !GetAtt SalesForceBucketRole.Arn

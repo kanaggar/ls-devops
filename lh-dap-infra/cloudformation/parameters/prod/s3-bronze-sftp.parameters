@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "sftp"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/sftp/prod/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/sftp/prod/arn"
+  }
+]

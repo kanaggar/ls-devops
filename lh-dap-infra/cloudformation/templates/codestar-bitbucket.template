@@ -1,0 +1,57 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: BitBucket CodeStar Connection
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  BitBucketConnectionArnParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the CodeStar BitBucket connection ARN
+    Default: /codestar/bitbucket/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  BitBucketConnection:
+    Type: AWS::CodeStarConnections::Connection
+    Properties:
+      ConnectionName: !Sub lh-${Environment}-bitbucket
+      ProviderType: Bitbucket
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-bitbucket
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+
+  BitBucketConnectionArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the CodeStar BitBucket connection ARN
+      Name: !Ref BitBucketConnectionArnParameterName
+      Value: !Ref BitBucketConnection
+
+
+Outputs:
+
+  BitBucketConnectionArn:
+    Description: The CodeStar BitBucket connection ARN
+    Value: !Ref BitBucketConnection

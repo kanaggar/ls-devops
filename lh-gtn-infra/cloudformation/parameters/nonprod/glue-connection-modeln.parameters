@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-nonprod-modeln-oracle"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-nonprod-gdc-modeln-oracle"
+  },
+  {
+    "ParameterKey": "JdbcConnectionUrl",
+    "ParameterValue": "jdbc:oracle:thin://@modeln-rodb.cloud.modeln.com:4045/LFSCNSTG"
+  }
+]

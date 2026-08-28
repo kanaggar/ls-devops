@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/gtnddl"
+  },
+   {
+    "ParameterKey": "Branch",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  }
+]

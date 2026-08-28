@@ -1,0 +1,236 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate GVD3-IQVIA pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunctionPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-gvd3-IQVIA-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: 
+        !Sub |
+          {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+              "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-{ENV}-${DataProductName}-sf-etl-gvd-module3-IQVIA-pipeline",
+                    "--app_name": "GVD3_IQVIA_PIPELINE_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "Next": "IQVIA-BRONZE"
+              },
+              "IQVIA-BRONZE": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-gvd3",
+                  "Arguments": {
+                    "--config_key": "sftp-gvd-module3-IQVIA_bronze_load"
+                  }
+                },
+                "Next": "IQVIA_SILVER"
+              },
+              "IQVIA_SILVER": {
+                "Type": "Parallel",
+                "Branches": [
+                  {
+                    "StartAt": "PRODUCT_MASTER",
+                    "States": {
+                      "PRODUCT_MASTER": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd3",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-IQVIA_productmaster_ims-silver_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "SYS_CONTROL",
+                    "States": {
+                      "SYS_CONTROL": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd3",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-IQVIA_sys_control-silver_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "DATA IMS",
+                    "States": {
+                      "DATA IMS": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd3",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-IQVIA_data_ims-silver_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ],
+                "Next": "PROC PRE GOLD LAYER"
+              },
+              "PROC PRE GOLD LAYER": {
+                "Type": "Parallel",
+                "Next": "IQVIA GOLD",
+                "Branches": [
+                  {
+                    "StartAt": "SYS_CTRL_TRUNCATE",
+                    "States": {
+                      "SYS_CTRL_TRUNCATE": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                          "Arguments": {
+                            "--config_key": "redshift-citrix_gvd_module3_sys_ctrl_truncate-proc_call"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "DATA_PRODMASTER_TRUNCATE",
+                    "States": {
+                      "DATA_PRODMASTER_TRUNCATE": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                          "Arguments": {
+                            "--config_key": "redshift-citrix_gvd_module3_data_prod_master_truncate-proc_call"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "IQVIA GOLD": {
+                "Type": "Parallel",
+                "Next": "PRE BASE IQVIA",
+                "Branches": [
+                  {
+                    "StartAt": "PRODUCT_MASTER_GOLD",
+                    "States": {
+                      "PRODUCT_MASTER_GOLD": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-IQVIA_productmaster_ims-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "SYS_CONTROL_GOLD",
+                    "States": {
+                      "SYS_CONTROL_GOLD": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-IQVIA_sys_control-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "DATA IMS GOLD",
+                    "States": {
+                      "DATA IMS GOLD": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-IQVIA_data_ims-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "PRE BASE IQVIA": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module3_IQVIA_PROC_truncate-proc_call"
+                  }
+                },
+                "Next": "QC"
+              },
+              "QC": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module3_QC1_PROC-proc_call"
+                  }
+                },
+                "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-{ENV}-${DataProductName}-sf-etl-gvd-module3-IQVIA-pipeline",
+                    "--app_name": "GVD3_IQVIA_PIPELINE_SUCCESS_NOTIFICATION_END"
+                  }
+                },
+                "End": true
+              }
+            }
+          }

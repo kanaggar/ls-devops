@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for Gold layer outbound data
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  GoldBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Gold layer outbound data bucket name
+    Default: /s3/gold-layer/outbound/nonprod/name
+
+  GoldBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Gold layer outbound data bucket ARN
+    Default:  /s3/gold-layer/outbound/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  GoldBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-gold-outbound-${AWS::Region}-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-gold-outbound-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  BucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer bucket name
+      Name: !Ref GoldBucketNameParameterName
+      Value: !Sub lh-${Environment}-gold-outbound-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref GoldBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer bucket ARN
+      Name: !Ref GoldBucketArnParameterName
+      Value: !GetAtt GoldBucket.Arn
+      Tags:
+        Name: !Ref GoldBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  GoldBucketName:
+    Description: A reference to the gold layer bucket name
+    Value: !Ref GoldBucket
+
+  GoldBucketArn:
+    Description: A reference to the gold layer bucket ARN
+    Value: !GetAtt GoldBucket.Arn

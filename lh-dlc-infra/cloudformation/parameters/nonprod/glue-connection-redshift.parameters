@@ -1,0 +1,6 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-nonprod-sm-redshift-etl-user"
+  }
+]

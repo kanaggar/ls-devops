@@ -1,0 +1,138 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-task-main-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: !Sub |
+        {
+          "Comment": "Task Main Glue Job ETL",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "llh-${Environment}-${DataProductName}-sf-id-etl-commercial-task-main-pipeline",
+                  "--app_name": "COMMERCIAL_TASK_MAIN_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "Task Main Bronze Acc Align 1",
+                  "States": {
+                    "Task Main Bronze Acc Align 1": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-task_main_acc_align_1-bronze_load"
+                        }
+                      },
+                      "Next": "Task Main Silver Acc Align 1"
+                    },
+                    "Task Main Silver Acc Align 1": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-main-task-excel2csv",
+                        "Arguments": {
+                          "--config_key": "citrix-task_main_acc_align_1-silver_load"
+                        }
+                      },
+                      "Next": "Task Main Gold Acc Align 1"
+                    },
+                    "Task Main Gold Acc Align 1": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-task_main_acc_align_1-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "Task Main Bronze DMN Prod Map",
+                  "States": {
+                    "Task Main Bronze DMN Prod Map": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-task_main_dmn_prod_map-bronze_load"
+                        }
+                      },
+                      "Next": "Task Main Silver DMN Prod Map"
+                    },
+                    "Task Main Silver DMN Prod Map": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-main-task-excel2csv",
+                        "Arguments": {
+                          "--config_key": "citrix-task_main_dmn_prod_map-silver_load"
+                        }
+                      },
+                      "Next": "Task Main Gold Dmn Prod Map"
+                    },
+                    "Task Main Gold Dmn Prod Map": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-task_main_dmn_prod_map-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "llh-${Environment}-${DataProductName}-sf-id-etl-commercial-task-main-pipeline",
+                  "--app_name": "COMMERCIAL_TASK_MAIN_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

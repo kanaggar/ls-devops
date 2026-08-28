@@ -1,0 +1,214 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow Relay",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+      "RelayGlueWorkflow":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-relay-buy-down-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	  "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-relay_buy_down_pipeline_wf_success_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(15 07 17 * ? *)",
+            "StartOnCreation": true,
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-relay-buy-down-report-success-notification-start"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_relay_buy_down_pipeline_raw_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-relay-buy-down-report-success-notification-start"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-relay"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_relay_buy_down_pipeline_pro_jobs"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-relay"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-relay-one-touch-invoices-dc"}
+               },
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-relay-one-touch-strips-invoices"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger2"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_relay_buy_down_pipeline_prep_dc_jobs"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-relay-one-touch-invoices-dc"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-relay-one-touch-invoices-dc"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger3"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_relay_buy_down_pipeline_prep_strips_jobs"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-relay-one-touch-strips-invoices"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-relay-one-touch-strips-invoices"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_relay_buy_down_pipeline_upsert_master_jobs"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-relay-one-touch-invoices-dc"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  },
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-relay-one-touch-strips-invoices"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-relay-buydown-rep-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger6":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger5"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-relay_buydown_pipeline_wf_success_notification_end"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-relay-buydown-rep-master-upsert"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"RelayGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-relay-buy-down-report-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

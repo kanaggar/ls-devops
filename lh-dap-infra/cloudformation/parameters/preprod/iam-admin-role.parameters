@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/preprod/arn"
+  },
+  {
+    "ParameterKey": "DefaultAdmins",
+    "ParameterValue": "arn:aws:iam::478596192895:user/jhahn"
+  }
+]

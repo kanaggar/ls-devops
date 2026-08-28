@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "bronze"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "lfsj"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/lfsj/preprod/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/datasource/lfsj/preprod/arn"
+  }
+]

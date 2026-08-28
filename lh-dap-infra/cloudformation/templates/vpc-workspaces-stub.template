@@ -1,0 +1,122 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: AWS Workspaces VPC stub template that provides dependencies to the Data Analytics Platform and Data Products.
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  VpcId:
+    Type: String
+    Description: The workspaces VPC ID
+    Default: vpc-0cd76b4bdd00f50fc
+
+  VpcCidr:
+    Type: String
+    Description: The workspaces VPC CIDR
+    Default: 172.16.0.0/16
+
+  SubnetId1:
+    Type: String
+    Description: The workspaces subnet 1 CIDR
+    Default: 172.16.0.0/24
+
+  SubnetId2:
+    Type: String
+    Description: The workspaces subnet 1 CIDR
+    Default: 172.16.1.0/24
+
+  RouteTableId:
+    Type: String
+    Description: The workspaces route table ID
+    Default: rtb-06bd26e99acd77322
+
+  VpcIdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS Secrets Manager VPC Endpoint
+    Default: /workspaces/vpc/nonprod/id
+
+  VpcCidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS Secrets Manager VPC Endpoint
+    Default: /workspaces/vpc/nonprod/cidr
+
+  SubnetId1ParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC public subnet ID for AZ1
+    Default: /workspaces/vpc/subnet/nonprod/public-az1/id
+
+  SubnetId2ParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC public subnet ID for AZ2
+    Default: /workspaces/vpc/subnet/nonprod/public-az2/id
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  VpcIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the workspaces VPC ID
+      Name: !Ref VpcIdParameterName
+      Value: !Ref VpcId
+      Tags:
+        Name: !Ref VpcIdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  VpcCidrParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the workspaces VPC CIDR
+      Name: !Ref VpcCidrParameterName
+      Value: !Ref VpcCidr
+      Tags:
+        Name: !Ref VpcCidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+  SubnetId1Parameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the workspaces VPC CIDR
+      Name: !Ref SubnetId1ParameterName
+      Value: !Ref SubnetId1
+      Tags:
+        Name: !Ref SubnetId1ParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  SubnetId2Parameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the workspaces VPC CIDR
+      Name: !Ref SubnetId2ParameterName
+      Value: !Ref SubnetId2
+      Tags:
+        Name: !Ref SubnetId2ParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance

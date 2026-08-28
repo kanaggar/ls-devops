@@ -1,0 +1,170 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Role to allow S3 data copies from bronze layer to RedShift
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  GlueReadWriteRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift read/write role name
+    Default: /iam/bronze-layer/glue-rw-role/nonprod/name
+
+  GlueReadWriteRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift read/write role ARN
+    Default: /iam/bronze-layer/glue-rw-role/nonprod/arn
+
+  JdeConfigsBucketArnSSMParameter:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SSM parameter for jde config bucket ARN.
+    Default: /s3/config/jde/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  GlueReadWriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-bronze-iam-glue-rw-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access from S3 bronze layer to redshift
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: AWSGlueServicePolicyCustom
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+            - Effect: Allow
+              Action:
+              - glue:*
+              - iam:ListRolePolicies
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - cloudwatch:PutMetricData
+              Resource: "*"
+            - Effect: Allow
+              Action:
+                - secretsmanager:GetSecretValue
+              Resource:
+              - arn:aws:secretsmanager:*:*:secret:lh*sm*
+            - Effect: Allow
+              Action:
+              - s3:GetBucketLocation
+              - s3:ListBucket
+              - s3:ListAllMyBuckets
+              - s3:GetBucketAcl
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+              Resource:
+              - arn:aws:s3:::lh*gj-script*
+              - arn:aws:s3:::lh*gj-script*/*
+              - arn:aws:s3:::lh*bronze*
+              - arn:aws:s3:::lh*bronze*/*
+              - arn:aws:s3:::lh*temp*
+              - arn:aws:s3:::lh*temp*/*
+              - !Ref JdeConfigsBucketArnSSMParameter
+              - !Sub "${JdeConfigsBucketArnSSMParameter}/*"
+            - Effect: Allow
+              Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              Resource:
+              - arn:aws:logs:*:*:/aws-glue/*
+            - Effect: Allow
+              Action:
+              - dynamodb:BatchGet*
+              - dynamodb:DescribeStream
+              - dynamodb:CreateTable
+              - dynamodb:DescribeTable
+              - dynamodb:Get*
+              - dynamodb:List*
+              - dynamodb:Query
+              - dynamodb:Scan
+              - dynamodb:BatchWrite
+              - dynamodb:Delete*
+              - dynamodb:Update*
+              - dynamodb:PutItem
+              - dynamodb:DescribeReservedCapacity
+              - dynamodb:DescribeLimits
+              - dynamodb:DescribeTimeToLive
+              Resource:
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-data-pipeline-config
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-execution-log
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-gtn-data-pipeline-config
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-gtn-execution-log
+            - Effect: Allow
+              Action:
+              - sns:ListTopics
+              Resource:
+              - arn:aws:sns:*
+            - Effect: Allow
+              Action:
+              - sns:Publish
+              Resource:
+              - arn:aws:sns:*:*:lh-*-sns-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-topic-success
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-success
+
+
+  GlueReadWriteRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer AWS Glue read/write role name
+      Name: !Ref GlueReadWriteRoleNameParameterName
+      Value: !Ref GlueReadWriteRole
+      Tags:
+        Name: !Ref GlueReadWriteRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  GlueReadWriteRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer AWS Glue read/write role ARN
+      Name: !Ref GlueReadWriteRoleArnParameterName
+      Value: !GetAtt GlueReadWriteRole.Arn
+      Tags:
+        Name: !Ref GlueReadWriteRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Glue read/write role name
+    Value: !GetAtt GlueReadWriteRole.Arn
+
+  RoleName:
+    Description: Glue read/write role ARN
+    Value: !Ref GlueReadWriteRole

@@ -1,0 +1,455 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: ${Environment}
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-salesforce-sfdc-to-db-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A state machine to orchestrate DLC SALESFORCE_SFDC_TO_DB_PIPELINE pipeline",
+              "StartAt": "Workflow started successfully",
+              "States": {
+                "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-salesforce-sfdc-to-db-pipeline",
+                      "--app_name": "SALESFORCE_SFDC_TO_DB_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "sfdc_account-bronze_load",
+                      "States": {
+                        "sfdc_account-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_account-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_account-silver_load"
+                        },
+                        "sfdc_account-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_account-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_account-gold_load"
+                        },
+                        "sfdc_account-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_account-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_contact-bronze_load",
+                      "States": {
+                        "sfdc_contact-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_contact-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_contact-silver_load"
+                        },
+                        "sfdc_contact-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_contact-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_contact-gold_load"
+                        },
+                        "sfdc_contact-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_contact-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_task-bronze_load",
+                      "States": {
+                        "sfdc_task-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_task-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_task-silver_load"
+                        },
+                        "sfdc_task-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_task-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_task-gold_load"
+                        },
+                        "sfdc_task-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_task-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_order-bronze_load",
+                      "States": {
+                        "sfdc_order-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_order-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_order-silver_load"
+                        },
+                        "sfdc_order-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_order-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_order-gold_load"
+                        },
+                        "sfdc_order-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_order-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_event-bronze_load",
+                      "States": {
+                        "sfdc_event-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_event-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_event-silver_load"
+                        },
+                        "sfdc_event-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_event-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_event-gold_load"
+                        },
+                        "sfdc_event-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_event-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_product-bronze_load",
+                      "States": {
+                        "sfdc_product-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_product-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_product-silver_load"
+                        },
+                        "sfdc_product-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_product-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_product-gold_load"
+                        },
+                        "sfdc_product-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_product-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_user-bronze_load",
+                      "States": {
+                        "sfdc_user-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_user-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_user-silver_load"
+                        },
+                        "sfdc_user-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_user-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_user-gold_load"
+                        },
+                        "sfdc_user-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_user-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_visit-bronze_load",
+                      "States": {
+                        "sfdc_visit-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_visit-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_visit-silver_load"
+                        },
+                        "sfdc_visit-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_visit-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_visit-gold_load"
+                        },
+                        "sfdc_visit-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_visit-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_visit_product-bronze_load",
+                      "States": {
+                        "sfdc_visit_product-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_visit_product-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_visit_product-silver_load"
+                        },
+                        "sfdc_visit_product-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_visit_product-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_visit_product-gold_load"
+                        },
+                        "sfdc_visit_product-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_visit_product-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "sfdc_order_item-bronze_load",
+                      "States": {
+                        "sfdc_order_item-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_order_item-bronze_load"
+                            }
+                          },
+                          "Next": "sfdc_order_item-silver_load"
+                        },
+                        "sfdc_order_item-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_order_item-silver_load"
+                            }
+                          },
+                          "Next": "sfdc_order_item-gold_load"
+                        },
+                        "sfdc_order_item-gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-salesforce-sfdc-to-db",
+                            "Arguments": {
+                              "--config_key": "salesforce-sfdc_order_item-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "redshift-salesforce_sfdc_to_db-proc_call"
+                },
+                "redshift-salesforce_sfdc_to_db-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call-salesforce-sfdc-to-db",
+                    "Arguments": {
+                      "--config_key": "redshift-salesforce_sfdc_to_db-proc_call"
+                    }
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-salesforce-sfdc-to-db-pipeline",
+                      "--app_name": "SALESFORCE_SFDC_TO_DB_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

@@ -1,0 +1,15 @@
+{
+    "name": "GuardrailsExtractionTool",
+    "description": "Extracts and returns the relevant guardrail strings.",
+    "parameters": {
+      "dynamic_parameters": [
+        {
+          "key": "input_image_guardrails",
+          "type": "input",
+          "value": "",
+          "name": "Input Image Guardrails"
+        }
+      ]
+    },
+    "createdBy":"admin"
+  }

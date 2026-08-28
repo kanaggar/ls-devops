@@ -1,0 +1,153 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate LFS-RR-JDE pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunctionPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-lfs-rr-jde
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: 
+        !Sub |
+          {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+              "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-lfs-rr-jde-to-redshift-adhoc",
+                    "--app_name": "LFS-RR-JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "Next": "Parallel"
+              },
+              "Parallel": {
+                "Type": "Parallel",
+                "Branches": [
+                  {
+                    "StartAt": "PART SOURCE BRONZE",
+                    "States": {
+                      "PART SOURCE BRONZE": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                          "Arguments": {
+                            "--config_key": "jde_lfs_rr_ps_jde_sql_bronze_load",
+                            "--query_file_name": "lfs_rr_ps_jde_query.sql",
+                            "--app_name": "jde_lfs_rr_ps_jde_sql"
+                          }
+                        },
+                        "Next": "PART SOURCE SILVER"
+                      },
+                      "PART SOURCE SILVER": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                          "Arguments": {
+                            "--config_key": "jde_lfs_rr_ps_jde_sql_silver_load",
+                            "--query_file_name": "lfs_rr_ps_jde_query.sql",
+                            "--app_name": "jde_lfs_rr_ps_jde_sql"
+                          }
+                        },
+                        "Next": "PART SOURCE GOLD"
+                      },
+                      "PART SOURCE GOLD": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                          "Arguments": {
+                            "--config_key": "jde_lfs_rr_ps_jde_sql_gold_load",
+                            "--query_file_name": "lfs_rr_ps_jde_query.sql",
+                            "--target_table_name": "rdb.lfsrrjde_partsource",
+                            "--app_name": "jde_lfs_rr_ps_jde_sql"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "SOURCE MASTER BRONZE",
+                    "States": {
+                      "SOURCE MASTER BRONZE": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                          "Arguments": {
+                            "--config_key": "jde_lfs_rr_jde_sql_bronze_load",
+                            "--query_file_name": "lfs_rr_jde_query.sql",
+                            "--app_name": "jde_lfs_rr_jde_sql"
+                          }
+                        },
+                        "Next": "SOURCE MASTER SILVER"
+                      },
+                      "SOURCE MASTER SILVER": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                          "Arguments": {
+                            "--config_key": "jde_lfs_rr_jde_sql_silver_load",
+                            "--query_file_name": "lfs_rr_jde_query.sql",
+                            "--app_name": "jde_lfs_rr_jde_sql"
+                          }
+                        },
+                        "Next": "SOURCE MASTER GOLD"
+                      },
+                      "SOURCE MASTER GOLD": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                          "Arguments": {
+                            "--config_key": "jde_lfs_rr_jde_sql_gold_load",
+                            "--query_file_name": "lfs_rr_jde_query.sql",
+                            "--target_table_name": "rdb.lfsrrjde_sourcemaster",
+                            "--app_name": "jde_lfs_rr_jde_sql"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ],
+                "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-lfs-rr-jde-to-redshift-adhoc",
+                    "--app_name": "LFS-RR-JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "End": true
+              }
+            }
+          }

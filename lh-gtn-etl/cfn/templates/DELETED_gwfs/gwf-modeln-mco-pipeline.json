@@ -1,0 +1,266 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow MODELN",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+	   "MyGlueWorkflowMCO":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-modeln-mco-pipeline"}, 
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	   "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-modeln_mco_pipeline_notification_start"},
+            "Type":"ON_DEMAND",
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-modeln-mco-pipeline-success-notification-start"}
+               }
+            ]
+         }
+      },
+	   "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_modeln-raw_mco_report_tables"},
+            "Type": "CONDITIONAL",
+            "StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-modeln-mco-pipeline-success-notification-start"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			 "WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-modeln-adjitem-extraction"}
+               },
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-modeln-other-small-tables"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_modeln-incr_gen_adjitem_incremental_processing"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-modeln-adjitem-extraction"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-modeln-adjitem-incr-gen"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_modeln-incr_gen_others_incremental_processing"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-modeln-other-small-tables"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-modeln-other-small-tables-incr-gen"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mco_report_preparation"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-modeln-other-small-tables-incr-gen"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           },
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-modeln-adjitem-incr-gen"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-report-build-up"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mco_report_rds_upsert"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-report-build-up"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-rep-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger6":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mco_rebate_data_modeln_view_temp_reload"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-rep-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-rebate-data-modeln-view-temp-reload"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger7":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mco_splits_n_rebate_pct_master_upserts"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-rebate-data-modeln-view-temp-reload"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-splits-master-upsert"}
+               },
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-rebate-pct-build-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger8":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-modeln_mco_pipeline_notification_end"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-mco-splits-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           },
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-modeln-rebate-pct-build-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowMCO"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-modeln-mco-pipeline-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

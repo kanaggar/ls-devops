@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "SNSTopicEmail",
+    "ParameterValue": "GTN-Notifications-App@lifescan.com"
+  },
+  {
+    "ParameterKey": "DBClusterIdentifier",
+    "ParameterValue": "lh-nonprod-gtn-rds-snapshot-final-03-19-2024"
+  },
+  {
+    "ParameterKey": "DBSnapshotName",
+    "ParameterValue": "nonprod-lfs-rds-db-gtn-snapshot-final-03-19-2024"
+  },
+  {
+    "ParameterKey": "DBSnapshotSecretsName",
+    "ParameterValue": "/rds/aurora-postgres/nonprod/gtn/snapshot-credentials"
+  }
+]

@@ -1,0 +1,114 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "DBClusterIdentifier",
+    "ParameterValue": "lh-nonprod-test-gtn-rds-aurora-postgres"
+  },
+  {
+    "ParameterKey": "SNSTopicEmail",
+    "ParameterValue": "GTN-Notifications-App@lifescan.com"
+  },
+  {
+    "ParameterKey": "TopicName",
+    "ParameterValue": "lh-nonprod-test-rds-aurora-postgres-topic"
+  },
+  {
+    "ParameterKey": "MasterSecretName",
+    "ParameterValue": "/rds/cluster/nonprod-test/lh-nonprod-test-sm-aurora-postgres"
+  },
+  {
+    "ParameterKey": "GtnAppUserSecretName",
+    "ParameterValue": "lh-nonprod-test-sm-aurora-postgress-gtn_app_user"
+  },
+  {
+    "ParameterKey": "GtnReportingSecretName",
+    "ParameterValue": "lh-nonprod-test-sm-aurora-postgress-gtn_app_reporting"
+  },
+  {
+    "ParameterKey": "EndpointParameterName",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/endpoint"
+  },
+  {
+    "ParameterKey": "SecurityGroupParameterName",
+    "ParameterValue": "/rds/aurora-postgres/security-group/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "ClusterArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "MasterSecretArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/nonprod-test/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/nonprod-test/gtn_app_user"
+  },
+  {
+    "ParameterKey": "GtnReportingArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/nonprod-test/gtn_app_reporting"
+  },
+  {
+    "ParameterKey": "DatabaseNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/dbname"
+  },
+  {
+    "ParameterKey": "MasterSecretNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/nonprod-test/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/nonprod-test/gtn_app_user"
+  },
+  {
+    "ParameterKey": "GtnReportingNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/nonprod-test/gtn_app_reporting"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "VpcCidr",
+    "ParameterValue": "/vpc/nonprod-test/cidr"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1Id",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az1/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2Id",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az2/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1Id",
+    "ParameterValue": "/vpc/subnet/nonprod-test/database-az1/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet2Id",
+    "ParameterValue": "/vpc/subnet/nonprod-test/database-az2/id"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "GoldLayerReadWriteRoleArn",
+    "ParameterValue": "/iam/gold-layer/glue-rw-role/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "WorkspacesVpcCidr",
+    "ParameterValue": "/workspaces/vpc/nonprod-test/cidr"
+  },
+  {
+    "ParameterKey": "EnableDatabaseInitValidation",
+    "ParameterValue": "true"
+  }
+]

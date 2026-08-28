@@ -1,0 +1,42 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "vpc-041df7821a228fd52"
+  },
+  {
+    "ParameterKey": "VpcCidr",
+    "ParameterValue": "10.24.72.0/21"
+  },
+  {
+    "ParameterKey": "SubnetId1",
+    "ParameterValue": "10.24.72.0/25"
+  },
+  {
+    "ParameterKey": "SubnetId2",
+    "ParameterValue": "10.24.72.128/25"
+  },
+  {
+    "ParameterKey": "RouteTableId",
+    "ParameterValue": "rtb-0644d5a2351854da8"
+  },
+  {
+    "ParameterKey": "VpcIdParameterName",
+    "ParameterValue": "/workspaces/vpc/prod/id"
+  },
+  {
+    "ParameterKey": "VpcCidrParameterName",
+    "ParameterValue": "/workspaces/vpc/prod/cidr"
+  },
+  {
+    "ParameterKey": "SubnetId1ParameterName",
+    "ParameterValue": "/workspaces/vpc/subnet/prod/public-az1/id"
+  },
+  {
+    "ParameterKey": "SubnetId2ParameterName",
+    "ParameterValue": "/workspaces/vpc/subnet/prod/public-az2/id"
+  }
+]

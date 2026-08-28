@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  }, 
+  {
+    "ParameterKey": "RoleName",
+    "ParameterValue": "LFS_LH_PreProd_DataDownloader"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/preprod/arn"
+  },
+  {
+    "ParameterKey": "GoldOutboundBucketArn",
+    "ParameterValue": "/s3/gold-layer/outbound/preprod/arn"
+  },
+  {
+    "ParameterKey": "BronzeBucketArn",
+    "ParameterValue": "/s3/bronze-layer/datasource/s3/preprod/arn"
+  }
+]

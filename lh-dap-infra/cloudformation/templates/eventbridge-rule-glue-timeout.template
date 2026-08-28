@@ -1,0 +1,40 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: 'CloudFormation template for an EventBridge rule that sends Glue job TIMEOUT events to SNS'
+ 
+Parameters:
+  Environment:
+    Type: String
+    Description: Deployment environment name (e.g. preprod, prod)
+    Default: nonprod
+
+  SNSTopicArnParameter:
+    Type: AWS::SSM::Parameter::Value<String>
+    Description: SSM parameter name for the SNS Topic ARN
+    Default: /sns/topic/operationssupport/nonprod/arn
+ 
+Resources:
+  GlueTimeoutEventRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: !Sub "lh-${Environment}-GlueTimeoutEventRule"
+      Description: 'Triggers SNS when Glue job times out'
+      State: 'ENABLED'
+      EventPattern:
+        source:
+          - "aws.glue"
+        detail-type:
+          - "Glue Job State Change"
+        detail:
+          state:
+            - "TIMEOUT"
+      Targets:
+        - Id: 'GlueTimeoutToSNS'
+          Arn: !Ref SNSTopicArnParameter
+          InputTransformer:
+            InputPathsMap:
+              jobName: "$.detail.jobName"
+              jobRunId: "$.detail.jobRunId"
+              state: "$.detail.state"
+            InputTemplate: "\"The Glue job <jobName> (run: <jobRunId>) has entered state: <state>.\""
+ 
+ 

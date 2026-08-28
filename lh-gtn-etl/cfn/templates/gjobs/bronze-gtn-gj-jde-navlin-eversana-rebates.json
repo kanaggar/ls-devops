@@ -1,0 +1,85 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Application Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "glueetl": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "glueetl",
+                    "PythonVersion": "3",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/raw/lfs-gj-raw-common_wrapper_script.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-jde-oracle"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--enable-continuous-cloudwatch-log": "true",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--enable-metrics": "true",
+                    "--enable-spark-ui": "true",
+                    "--job-bookmark-option": "job-bookmark-disable",
+                    "--job-language": "python",
+                    "--spark-event-logs-path": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"
+                    },
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/source_database_ingestion.py"
+                    },
+                    "--extra-jars": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/dependencies/jde/ojdbc8.jar,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/dependencies/jde/oraclepki-21.7.0.0.jar,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/dependencies/jde/osdt_cert-21.7.0.0.jar,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/dependencies/jde/osdt_core-21.7.0.0.jar"
+                    },
+                    "--extra-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/ewallet.p12,s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/cwallet.sso,s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/tnsnames.ora,s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/sqlnet.ora"
+                    },
+                    "--config_key": "jde-navlin_eversana_rebates-raw_load"
+                },
+                "Description": "it will Extract JDE navlin_eversana_rebates data, using DB query execution",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "4.0",
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-navlin-eversana-rebates"
+                },
+                "NumberOfWorkers": 2,
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"
+                },
+                "Timeout": 280,
+                "WorkerType": "G.1X",
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "db_to_raw_load"
+                }
+            }
+        }
+    }
+}

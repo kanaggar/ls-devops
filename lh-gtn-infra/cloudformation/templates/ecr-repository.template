@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for source file automation
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  RepositoryName:
+    Type: String
+    Description: The name of the ECR repository
+    Default: gtn-sfa
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  SourceFileAutomationRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      EmptyOnDelete: true
+      RepositoryName: !Ref RepositoryName
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-sfa-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+
+Outputs:
+
+  SourceFileAutomationRepositoryArn:
+    Description: A reference to the source file automation ECR repository ARN
+    Value: !GetAtt SourceFileAutomationRepository.Arn
+
+  SourceFileAutomationRepositoryUri:
+    Description: A reference to the source file automation ECR repository URI
+    Value: !GetAtt SourceFileAutomationRepository.RepositoryUri

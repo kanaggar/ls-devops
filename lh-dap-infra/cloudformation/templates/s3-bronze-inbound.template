@@ -1,0 +1,118 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for bronze layer inbound data
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  BronzeInboundBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the bronze layer inbound S3 bucket name
+    Default: /s3/bronze-layer/inbound/nonprod/name
+
+  BronzeInboundBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the bronze layer inbound S3 bucket ARN
+    Default:  /s3/bronze-layer/inbound/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  BronzeInboundBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-bronze-inbound-${AWS::Region}-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-bronze-inbound-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+  
+  BronzeInboundBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain
+    Properties:
+      Bucket: !Ref BronzeInboundBucket
+      PolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Principal:
+              AWS:
+                - arn:aws:iam::935242223005:role/LFS-APP-prod
+                - arn:aws:iam::205150650727:role/InstanceRole-admin.dms.lifescan.com
+                - arn:aws:iam::205150650727:role/InstanceRole-util
+            Action:
+              - s3:GetObject
+              - s3:PutObject
+              - s3:PutObjectAcl
+            Resource: 
+            - !Sub arn:aws:s3:::${BronzeInboundBucket}/otr_api_report/*
+            - !Sub arn:aws:s3:::${BronzeInboundBucket}/otr_insulin_mentor/*
+          - Effect: Allow
+            Principal:
+              AWS:
+                - arn:aws:iam::935242223005:role/LFS-APP-prod
+                - arn:aws:iam::205150650727:role/InstanceRole-admin.dms.lifescan.com
+                - arn:aws:iam::205150650727:role/InstanceRole-util
+            Action:
+              - s3:ListBucket
+            Resource: !Sub arn:aws:s3:::${BronzeInboundBucket}
+
+  BucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer inbound S3 bucket name
+      Name: !Ref BronzeInboundBucketNameParameterName
+      Value: !Sub lh-${Environment}-bronze-inbound-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref BronzeInboundBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer inbound S3 bucket ARN
+      Name: !Ref BronzeInboundBucketArnParameterName
+      Value: !GetAtt BronzeInboundBucket.Arn
+      Tags:
+        Name: !Ref BronzeInboundBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  BronzeInboundBucketName:
+    Description: A reference to the bronze layer inbound S3 bucket name
+    Value: !Ref BronzeInboundBucket
+
+  BronzeInboundBucketArn:
+    Description: A reference to the bronze layer inbound S3 bucket ARN
+    Value: !GetAtt BronzeInboundBucket.Arn

@@ -1,0 +1,162 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate for OTR_EMEA_SCORECARD
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-otr-emea-scorecard-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "Workflow started successfully",
+              "States": {
+                "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-otr-emea-scorecard-pipeline",
+                      "--app_name": "OTR_EMEA_SCORECARD_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "otr_emea_scorecard_fr-bronze_load",
+                      "States": {
+                        "otr_emea_scorecard_fr-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-s3-otr-emea-scorecard",
+                            "Arguments": {
+                              "--config_key": "s3-otr_emea_scorecard_fr-bronze_load"
+                            }
+                          },
+                          "Next": "otr_emea_scorecard_fr-silver_load"
+                        },
+                        "otr_emea_scorecard_fr-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-otr-emea-scorecard",
+                            "Arguments": {
+                              "--config_key": "s3-otr_emea_scorecard_fr-silver_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "otr_emea_scorecard_row-bronze_load",
+                      "States": {
+                        "otr_emea_scorecard_row-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-s3-otr-emea-scorecard",
+                            "Arguments": {
+                              "--config_key": "s3-otr_emea_scorecard_row-bronze_load"
+                            }
+                          },
+                          "Next": "otr_emea_scorecard_row-silver_load"
+                        },
+                        "otr_emea_scorecard_row-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-otr-emea-scorecard",
+                            "Arguments": {
+                              "--config_key": "s3-otr_emea_scorecard_row-silver_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "otr_emea_scorecard_fr-gold_load"
+                },
+                "otr_emea_scorecard_fr-gold_load": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj",
+                    "Arguments": {
+                      "--config_key": "s3-otr_emea_scorecard_fr-gold_load"
+                    }
+                  },
+                  "Next": "otr_emea_scorecard_row-gold_load"
+                },
+                "otr_emea_scorecard_row-gold_load": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj",
+                    "Arguments": {
+                      "--config_key": "s3-otr_emea_scorecard_row-gold_load"
+                    }
+                  },
+                  "Next": "otr_emea_scorecard-proc_call"
+                },
+                "otr_emea_scorecard-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-otr_emea_scorecard-proc_call"
+                    }
+                  },
+                  "Next": "otr_emea_scorecard_outbound_load"
+                },
+                "otr_emea_scorecard_outbound_load": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-otr-emea-scorecard-outbound",
+                    "Arguments": {
+                      "--config_key": "s3-otr_emea_scorecard_outbound"
+                    }
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-otr-emea-scorecard-pipeline",
+                      "--app_name": "OTR_EMEA_SCORECARD_SUCCESS_NOTIFICATION_ENDED"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

@@ -1,0 +1,352 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: ${Environment}
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-outbound-lfsj-project
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "Parallel",
+              "States": {
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "lfsj_distributor-outbound_export",
+                      "States": {
+                        "lfsj_distributor-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_distributor-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_hospital-outbound_export",
+                      "States": {
+                        "lfsj_hospital-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_hospital-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_item-outbound_export",
+                      "States": {
+                        "lfsj_item-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_item-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_item_uom_conversion-outbound_export",
+                      "States": {
+                        "lfsj_item_uom_conversion-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_item_uom_conversion-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sales_rep_hospital_historical_current_year-outbound_export",
+                      "States": {
+                        "lfsj_sales_rep_hospital_historical_current_year-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sales_rep_hospital_historical_current_year-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sales_rep_hospital_historical_last_year-outbound_export",
+                      "States": {
+                        "lfsj_sales_rep_hospital_historical_last_year-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sales_rep_hospital_historical_last_year-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sales_rep_hospital_historical_last_2_years-outbound_export",
+                      "States": {
+                        "lfsj_sales_rep_hospital_historical_last_2_years-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sales_rep_hospital_historical_last_2_years-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_hospital_special_price-outbound_export",
+                      "States": {
+                        "lfsj_hospital_special_price-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_hospital_special_price-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_in_detail_current_year-outbound_export",
+                      "States": {
+                        "lfsj_sell_in_detail_current_year-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_in_detail_current_year-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_in_detail_last_year-outbound_export",
+                      "States": {
+                        "lfsj_sell_in_detail_last_year-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_in_detail_last_year-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_in_detail_last_2_years-outbound_export",
+                      "States": {
+                        "lfsj_sell_in_detail_last_2_years-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_in_detail_last_2_years-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_out_current_year-outbound_export",
+                      "States": {
+                        "lfsj_sell_out_current_year-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_out_current_year-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_out_last_year-outbound_export",
+                      "States": {
+                        "lfsj_sell_out_last_year-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_out_last_year-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_out_last_2_years-outbound_export",
+                      "States": {
+                        "lfsj_sell_out_last_2_years-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_out_last_2_years-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_out_monthly-outbound_export",
+                      "States": {
+                        "lfsj_sell_out_monthly-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_out_monthly-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_sell_out_fixed-outbound_export",
+                      "States": {
+                        "lfsj_sell_out_fixed-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_sell_out_fixed-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_vw_fact_jp_sell_in_header_key-outbound_export",
+                      "States": {
+                        "lfsj_vw_fact_jp_sell_in_header_key-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_vw_fact_jp_sell_in_header_key-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_vw_fact_jp_sell_in_detail_key-outbound_export",
+                      "States": {
+                        "lfsj_vw_fact_jp_sell_in_detail_key-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_vw_fact_jp_sell_in_detail_key-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "lfsj_vw_fact_jp_sell_out_key-outbound_export",
+                      "States": {
+                        "lfsj_vw_fact_jp_sell_out_key-outbound_export": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj-lfsj-outbound",
+                            "Arguments": {
+                              "--config_key": "lh-lfsj_vw_fact_jp_sell_out_key-outbound_export"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-outbound-lfsj-project",
+                      "--app_name": "LFSJ_PROJECT_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }

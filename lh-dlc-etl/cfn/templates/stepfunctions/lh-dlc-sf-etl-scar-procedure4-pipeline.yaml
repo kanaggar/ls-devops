@@ -1,0 +1,69 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-citrix-scar-procedure4-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-nonprod-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "nonprod",
+                  "--job_name": "lh-nonprod-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-{ENV}-dlc-sf-etl-scar-procedure4-pipeline",
+                  "--app_name": "SCAR_PROC4_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "lh-nonprod-gold-dlc-gj-store-proc-call-scar-procedure4"
+            },
+            "lh-nonprod-gold-dlc-gj-store-proc-call-scar-procedure4": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-nonprod-gold-dlc-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-citrix-scar-procedure4-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-nonprod-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "nonprod",
+                  "--job_name": "lh-nonprod-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-{ENV}-dlc-sf-etl-scar-procedure4-pipeline",
+                  "--app_name": "SCAR_PROC4_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

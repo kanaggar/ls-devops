@@ -1,0 +1,53 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: S3 bucket for source file automation
+
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  SourceFileAutomationBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-${DataProductName}-s3-sfa-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-s3-sfa-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+
+Outputs:
+
+  SourceFileAutomationBucket:
+    Description: A reference to the source file automation bucket
+    Value: !Ref SourceFileAutomationBucket
+
+  SourceFileAutomationBucketArn:
+    Description: A reference to the source file automation bucket ARN
+    Value: !GetAtt SourceFileAutomationBucket.Arn

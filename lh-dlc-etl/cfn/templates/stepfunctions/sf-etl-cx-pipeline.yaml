@@ -1,0 +1,1301 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-cx-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+        "Comment": "A description of my state machine",
+        "StartAt": "Workflow started successfully",
+        "States": {
+            "Workflow started successfully": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                "--ENV": "${Environment}",
+                "--job_name": "lh-${Environment}-gj-success-notification",
+                "--action": "STARTED_SUCCESSFULLY",
+                "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-cx-pipeline",
+                "--app_name": "CX_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+            },
+            "Next": "Parallel"
+            },
+            "Parallel": {
+            "Type": "Parallel",
+            "Branches": [
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-email_message",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-email_message": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-email_message-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-email_message"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-email_message": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-email_message-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-email_message"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-email_message": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-email_message-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-order",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-order": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-order-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-order"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-order": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-order-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-order"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-order": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-order-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_complaint_c",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_complaint_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_complaint_c-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_complaint_c"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_complaint_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_complaint_c-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_complaint_c"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_complaint_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_complaint_c-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-NPX_survey_record",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-NPX_survey_record": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-NPX_survey_record-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-NPX_survey_record"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-NPX_survey_record": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-NPX_survey_record-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-NPX_survey_record"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-NPX_survey_record": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-NPX_survey_record-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-product2",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-product2": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-product2-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-product2"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-product2": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-product2-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-product2"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-product2": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-product2-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_defect_code_c",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_defect_code_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_defect_code_c-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_defect_code_c"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_defect_code_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_defect_code_c-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_defect_code_c"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_defect_code_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_defect_code_c-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-user",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-user": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-user-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-user"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-user": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-user-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-user"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-user": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-user-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_part_c",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_part_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_part_c-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_part_c"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_part_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_part_c-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_part_c"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-SQX_part_c": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-SQX_part_c-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-order_item",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-order_item": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-order_item-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-order_item"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-order_item": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-order_item-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-order_item"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-order_item": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-order_item-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-case",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db-case": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-case-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-case"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db-case": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-case-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-case"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db-case": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-case-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_security_access_users",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_security_access_users": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_security_access_users-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_security_access_users"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_security_access_users": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_security_access_users-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_security_access_users"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_security_access_users": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_security_access_users-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_voice_forecast",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_voice_forecast": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_voice_forecast-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_voice_forecast"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_voice_forecast": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_voice_forecast-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_voice_forecast"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_voice_forecast": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_voice_forecast-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_security_access_users_cm",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_security_access_users_cm": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_security_access_users_cm-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_security_access_users_cm"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_security_access_users_cm": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_security_access_users_cm-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_security_access_users_cm"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_security_access_users_cm": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_security_access_users_cm-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_country_region_wrkhrs_mapping",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_country_region_wrkhrs_mapping": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_country_region_wrkhrs_mapping-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_country_region_wrkhrs_mapping"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_country_region_wrkhrs_mapping": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_wrkhurs-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_country_region_wrkhrs_mapping"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_country_region_wrkhrs_mapping": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_country_region_wrkhrs_mapping-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_skill_mapping",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_skill_mapping": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_skill_mapping-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_skill_mapping"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_skill_mapping": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_skill_mapping-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_skill_mapping"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_skill_mapping": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_skill_mapping-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_roster_consolidated",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_roster_consolidated": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_roster_consolidated-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_roster_consolidated"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_roster_consolidated": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_roster_consolidated-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_roster_consolidated"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_roster_consolidated": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_roster_consolidated-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_roster_voice",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_roster_voice": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_roster_voice-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_roster_voice"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_roster_voice": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_roster_voice-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_roster_voice"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_roster_voice": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_roster_voice-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_voice_headcount_data",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-cx_voice_headcount_data": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_voice_headcount_data-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_voice_headcount_data"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-latestfile-cx_voice_headcount_data": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_voice_headcount_data-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_voice_headcount_data"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-latestfile-cx_voice_headcount_data": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "citrix-cx_voice_headcount_data-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_amo",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_amo": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_amo-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_amo"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_amo": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_amo-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_amo"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_amo": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_amo-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_coachinginsights",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_coachinginsights": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_coachinginsights-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_coachinginsights"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_coachinginsights": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_coachinginsights-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_coachinginsights"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_coachinginsights": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_coachinginsights-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_scores",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_scores": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_scores-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_scores"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_scores": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_scores-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_scores"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_scores": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_scores-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_categories",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_categories": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_categories-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_categories"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_categories": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_categories-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_categories"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_categories": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_categories-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_quality_dashboard",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_quality_dashboard": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_quality_dashboard-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_quality_dashboard"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_quality_dashboard": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_quality_dashboard-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_quality_dashboard"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_quality_dashboard": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_quality_dashboard-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_insight_target",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_insight_target": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_insight_target-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_insight_target"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_insight_target": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_insight_target-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_insight_target"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_insight_target": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_insight_target-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_scorecomponents",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_scorecomponents": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_scorecomponents-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_scorecomponents"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_scorecomponents": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_scorecomponents-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_scorecomponents"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_scorecomponents": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_scorecomponents-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_userlogins",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_userlogins": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_userlogins-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_userlogins"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_userlogins": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_userlogins-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_userlogins"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_userlogins": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_userlogins-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_quality_score_component",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx_quality_score_component": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_quality_score_component-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_quality_score_component"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_quality_score_component": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_quality_score_component-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_quality_score_component"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_quality_score_component": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_quality_score_component-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-api-s3-cx_voice_582",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-api-s3-cx_voice_582": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-api-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_voice_582-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_voice_582"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_voice_582": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_voice_582-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_voice_582"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_voice_582": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_voice_582-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-api-s3-cx_voice_544",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-api-s3-cx_voice_544": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-api-s3-cx",
+                        "Arguments": {
+                        "--config_key": "s3-cx_voice_544-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_voice_544"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-cx_voice_544": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                        "--config_key": "s3-cx_voice_544-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_voice_544"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-cx_voice_544": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "s3-cx_voice_544-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc_account_with_ispersonaccount",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc_account_with_ispersonaccount": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfe-emea-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-sfdc_account_with_ispersonaccount-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc_account_with_ispersonaccount"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc_account_with_ispersonaccount": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfe-emea-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-sfdc_account_with_ispersonaccount-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc_account_with_ispersonaccount"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc_account_with_ispersonaccount": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-sfdc_account_with_ispersonaccount-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc_contact_without_hcp_recordtype",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc_contact_without_hcp_recordtype": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfe-emea-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-sfdc_contact_without_hcp_recordtype-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc_contact_without_hcp_recordtype"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc_contact_without_hcp_recordtype": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfe-emea-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-sfdc_contact_without_hcp_recordtype-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc_contact_without_hcp_recordtype"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc_contact_without_hcp_recordtype": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-sfdc_contact_without_hcp_recordtype-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                },
+                {
+                "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-case_product",
+                "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-case_product": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfe-emea-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-case_product-bronze_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-case_product"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-salesforce-case_product": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfe-emea-sfdc-to-db",
+                        "Arguments": {
+                        "--config_key": "salesforce-case_product-silver_load"
+                        }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-case_product"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-salesforce-case_product": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                        "--config_key": "salesforce-case_product-gold_load"
+                        }
+                    },
+                    "End": true
+                    }
+                }
+                }
+            ],
+            "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_cx_stage_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_cx_stage_load": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                "--config_key": "redshift-citrix_cx_stage_load-proc_call"
+                }
+            },
+            "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_cx_fact_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_cx_fact_load": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun.sync",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                "--config_key": "redshift-citrix_cx_fact_load-proc_call"
+                }
+            },
+            "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+            "Type": "Task",
+            "Resource": "arn:aws:states:::glue:startJobRun",
+            "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                "--ENV": "${Environment}",
+                "--job_name": "lh-${Environment}-gj-success-notification",
+                "--action": "ENDED_SUCCESSFULLY",
+                "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-cx-pipeline",
+                "--app_name": "CX_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+            },
+            "End": true
+            }
+        }
+        }  

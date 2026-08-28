@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/preprod/id"
+  }
+]

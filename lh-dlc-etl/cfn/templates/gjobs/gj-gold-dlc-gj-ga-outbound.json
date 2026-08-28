@@ -1,0 +1,73 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-ga-outbound.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-dwh-redshift"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--config_key": "lh-users_by_screen_ga-citrix-outbound",
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-gold-${DataProductName}-gj-ga-outbound"
+                    },
+                    "--additional-python-modules": "openpyxl==3.1.2,psycopg2-binary==2.9.3",
+                    "--SSM_PARAMETER_NAME": {
+                        "Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"
+                    },
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                },
+                "Description": "Job to Load data into Amazon Redshift",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 12
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 1,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-gold-${DataProductName}-gj-ga-outbound"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"
+                },
+                "Timeout": 121,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "redshift_to_citrix_load"
+                }
+            }
+        }
+    }
+}

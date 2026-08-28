@@ -1,0 +1,85 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for bronze ga data
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  BronzeGABucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket name
+    Default: /s3/bronze-layer/GA/nonprod/name
+
+  BronzeGABucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket ARN
+    Default:  /s3/bronze-layer/GA/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  BronzeGABucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-bronze-ga-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-bronze-ga-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  BucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the ga bronze data bucket name
+      Name: !Ref BronzeGABucketNameParameterName
+      Value: !Sub lh-${Environment}-bronze-ga-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref BronzeGABucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the ga bronze layer bucket ARN
+      Name: !Ref BronzeGABucketArnParameterName
+      Value: !GetAtt BronzeGABucket.Arn
+      Tags:
+        Name: !Ref BronzeGABucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  BronzeGABucketName:
+    Description: A reference to the ga bronze data bucket name
+    Value: !Ref BronzeGABucket
+
+  BronzeGABucketArn:
+    Description: A reference to the ga bronze data bucket ARN
+    Value: !GetAtt BronzeGABucket.Arn

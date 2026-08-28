@@ -1,0 +1,30 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/lh-gtn-db"
+  },
+  {
+    "ParameterKey": "Branch",
+    "ParameterValue": "master"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  },
+  {
+    "ParameterKey": "BitBucketConnectionArn",
+    "ParameterValue": "/codestar/bitbucket/prod/arn"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/prod/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/prod/arn"
+  }
+]

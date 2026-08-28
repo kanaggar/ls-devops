@@ -1,0 +1,75 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-lfsj-outbound.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-dwh-redshift"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-lfsj-outbound"
+                    },
+                    "--config_key": "lh-lfsj_vw_fact_jp_sell_in_header_key-outbound_export",
+                    "--SSM_PARAMETER_NAME": {
+                        "Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"
+                    },
+                    "--enable-job-insights": "false",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/redshift_to_s3_load.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                },
+                "Description": "job to create outbound csv file",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 20
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 0.0625,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-lfsj-outbound"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"
+                },
+                "Timeout": 500,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                }
+            }
+        }
+    }
+}

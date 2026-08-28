@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "GlueScriptsBucketNameParameterName",
+    "ParameterValue": "/s3/glue/scripts/prod/name"
+  },
+  {
+    "ParameterKey": "GlueScriptsBucketArnParameterName",
+    "ParameterValue": "/s3/glue/scripts/prod/arn"
+  }
+]

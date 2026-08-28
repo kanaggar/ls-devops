@@ -1,0 +1,114 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "DBClusterIdentifier",
+    "ParameterValue": "lh-prod-gtn-rds-aurora-postgres"
+  },
+  {
+    "ParameterKey": "SNSTopicEmail",
+    "ParameterValue": "GTN-Notifications-App@lifescan.com"
+  },
+  {
+    "ParameterKey": "TopicName",
+    "ParameterValue": "lh-prod-rds-aurora-postgres-topic"
+  },
+  {
+    "ParameterKey": "MasterSecretName",
+    "ParameterValue": "/rds/cluster/prod/lh-prod-sm-aurora-postgres"
+  },
+  {
+    "ParameterKey": "GtnAppUserSecretName",
+    "ParameterValue": "lh-prod-sm-aurora-postgress-gtn_app_user"
+  },
+  {
+    "ParameterKey": "GtnReportingSecretName",
+    "ParameterValue": "lh-prod-sm-aurora-postgress-gtn_app_reporting"
+  },
+  {
+    "ParameterKey": "EndpointParameterName",
+    "ParameterValue": "/rds/aurora-postgres/prod/endpoint"
+  },
+  {
+    "ParameterKey": "SecurityGroupParameterName",
+    "ParameterValue": "/rds/aurora-postgres/security-group/prod/id"
+  },
+  {
+    "ParameterKey": "ClusterArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/prod/arn"
+  },
+  {
+    "ParameterKey": "MasterSecretArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/prod/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/prod/gtn_app_user"
+  },
+  {
+    "ParameterKey": "GtnReportingArnParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/prod/gtn_app_reporting"
+  },
+  {
+    "ParameterKey": "DatabaseNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/prod/dbname"
+  },
+  {
+    "ParameterKey": "MasterSecretNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/prod/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/prod/gtn_app_user"
+  },
+  {
+    "ParameterKey": "GtnReportingNameParameterName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/prod/gtn_app_reporting"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/prod/id"
+  },
+  {
+    "ParameterKey": "VpcCidr",
+    "ParameterValue": "/vpc/prod/cidr"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1Id",
+    "ParameterValue": "/vpc/subnet/prod/private-az1/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2Id",
+    "ParameterValue": "/vpc/subnet/prod/private-az2/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet1Id",
+    "ParameterValue": "/vpc/subnet/prod/database-az1/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnet2Id",
+    "ParameterValue": "/vpc/subnet/prod/database-az2/id"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/prod/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/prod/arn"
+  },
+  {
+    "ParameterKey": "GoldLayerReadWriteRoleArn",
+    "ParameterValue": "/iam/gold-layer/glue-rw-role/prod/arn"
+  },
+  {
+    "ParameterKey": "WorkspacesVpcCidr",
+    "ParameterValue": "/workspaces/vpc/prod/cidr"
+  },
+  {
+    "ParameterKey": "EnableDatabaseInitValidation",
+    "ParameterValue": "true"
+  }
+]

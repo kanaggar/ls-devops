@@ -1,0 +1,20 @@
+[
+{
+ "ID-Key": "dw_lh_table_compare",
+ "create_date": "2024-03-26 16:00:00",
+ "additional_text": "Hi Team \\n\\nPlease find the tables below whose comparison got failed:-\\n",
+ "app_name": "DW_LH_TABLE_COMPARE",
+ "bucket_name": "lh-{ENV}-outbound-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+ "data_check_columns_to_exclude": "createdby_user,created_datetime,updatedby_user,updated_datetime,input_file_name",
+ "description": "compare table between data warehouse and lakehouse and update control table",
+ "dwh_schema": "dw_prod_db",
+ "filename": "output.txt",
+ "is_active": "Y",
+ "lh_schema": "dwh",
+ "redshift_secret_name": "lh-{ENV}-sm-redshift-etl-user",
+ "redshift_secret_region_name": "{AWS_REGION_NAME}",
+ "sns_topic_arn": "arn:aws:sns:{AWS_REGION_NAME}:{AWS_ACCOUNT_ID}:{sns_topic_name}",
+ "sns_topic_name": "lh-{ENV}-sns-topic-success",
+ "wf_name": "lh-{ENV}-SFDC-etl-tables-comparison-pipeline"
+}
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "BronzeGABucketNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/GA/prod/name"
+  },
+  {
+    "ParameterKey": "BronzeGABucketArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/GA/prod/arn"
+  }
+]

@@ -1,0 +1,30 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-preprod-sm-aurora-postgress-gtn_app_user"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-preprod-gdc-aurora-postgres"
+  },
+  {
+    "ParameterKey": "AuroraDatabaseName",
+    "ParameterValue": "/rds/aurora-postgres/preprod/dbname"
+  },
+  {
+    "ParameterKey": "AuroraDatabaseEndpoint",
+    "ParameterValue": "/rds/aurora-postgres/preprod/endpoint"
+  },
+  {
+    "ParameterKey": "PrivateSubnetId",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/id"
+  },
+  {
+    "ParameterKey": "AuroraClusterSecurityGroupId",
+    "ParameterValue": "/rds/aurora-postgres/security-group/preprod/id"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/preprod/id"
+  }
+]

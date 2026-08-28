@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/prod/arn"
+  },
+  {
+    "ParameterKey": "RoleName",
+    "ParameterValue": "LFS_LH_Prod_Support"
+  }
+]

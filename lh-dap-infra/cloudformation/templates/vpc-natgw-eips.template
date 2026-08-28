@@ -1,0 +1,109 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: Creates a set of Elastic IP addresses reserved for NAT Gateways in the VPC.
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+  NatGatewayEIP1ParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the NAT Gateway 1 EIP
+    Default: /vpc/eip/nat-gateway-1/nonprod/allocation-id
+
+  NatGatewayEIP2ParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the NAT Gateway 2 EIP
+    Default: /vpc/eip/nat-gateway-2/nonprod/allocation-id
+
+
+Resources:
+
+
+  NatGatewayEIP1:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-nat-gateway-1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  NatGatewayEIP1Parameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Description: The Elastic IP address reserved for VPC NAT Gateway 1
+      Name: !Ref NatGatewayEIP1ParameterName
+      Type: String
+      Value: !GetAtt NatGatewayEIP1.AllocationId
+      Tags:
+        Name: !Sub lh-${Environment}-nat-gateway-1-allocation-id
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  NatGatewayEIP2:
+    Type: AWS::EC2::EIP
+    Properties:
+      Domain: vpc
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-nat-gateway-2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  NatGatewayEIP2Parameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Description: The Elastic IP address reserved for VPC NAT Gateway 2
+      Name: !Ref NatGatewayEIP2ParameterName
+      Type: String
+      Value: !GetAtt NatGatewayEIP2.AllocationId
+      Tags:
+        Name: !Sub lh-${Environment}-nat-gateway-2-allocation-id
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  NatGatewayEIP1AllocationId:
+    Description: The first Elastic IP address reserved for VPC NAT Gateway
+    Value: !GetAtt NatGatewayEIP1.AllocationId
+
+  NatGatewayEIP1PublicIP:
+    Description: The first Elastic IP address reserved for VPC NAT Gateway
+    Value: !GetAtt NatGatewayEIP1.PublicIp
+
+  NatGatewayEIP2AllocationId:
+    Description: The first Elastic IP allocation ID reserved for VPC NAT Gateway
+    Value: !GetAtt NatGatewayEIP2.AllocationId
+
+  NatGatewayEIP2PublicIP:
+    Description: The second Elastic IP allocation ID reserved for VPC NAT Gateway
+    Value: !GetAtt NatGatewayEIP2.PublicIp

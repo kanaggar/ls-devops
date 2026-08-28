@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "BronzeCitrixBucketNameParameterName",
+    "ParameterValue": "/s3/silver-layer/citrix/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "BronzeCitrixBucketArnParameterName",
+    "ParameterValue": "/s3/silver-layer/citrix/nonprod-test/arn"
+  }
+]

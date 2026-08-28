@@ -1,0 +1,1103 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: This template creates the Aurora Postgres Multi-AZ database cluster, monitoring, alerting,
+            GtN application users, and other related resources to meet the GtN relational database requirements.
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  DBUsername:
+    NoEcho: true
+    Type: String
+    Description: Username for database access
+    MinLength: 1
+    MaxLength: 16
+    AllowedPattern: '[a-zA-Z][a-zA-Z0-9]*'
+    ConstraintDescription: Must begin with a letter and contain only alphanumeric characters.
+    Default: postgres
+
+  DBName:
+    Type: String
+    Description: The name to assign to the created database
+    Default: lfs_gtn_db
+
+  DBClusterIdentifier:
+    Type: String
+    Description: The database cluster identifer RDS uses to uniquely identify the instance within the cluster
+    Default: lh-nonprod-gtn-rds-aurora-postgres
+
+  Engine:
+    Type: String
+    Description: The database engine
+    Default: aurora-postgresql
+
+  EngineVersion:
+    Type: String
+    Description: The database engine version
+    Default: '13.10'
+    AllowedValues:
+      - '11.16'
+      - '12.11'
+      - '13.10'
+      - '14.3'
+
+  DBFamily:
+    Type: String
+    Description: The database family
+    Default: aurora-postgresql13
+    AllowedValues:
+      - aurora-postgresql11
+      - aurora-postgresql12
+      - aurora-postgresql13
+      - aurora-postgresql14
+
+  DBInstanceClass:
+    Default: db.r5.large
+    Description: Database Instance Class
+    Type: String
+    AllowedValues:
+    - db.t4g.medium
+    - db.t4g.large
+    - db.r5.large
+    - db.r5.xlarge
+    - db.r5.2xlarge
+    - db.r5.4xlarge
+    - db.r5.8xlarge
+    - db.r5.12xlarge
+    - db.r5.16xlarge
+    - db.r5.24xlarge
+    - db.r6g.large
+    - db.r6g.xlarge
+    - db.r6g.2xlarge
+    - db.r6g.4xlarge
+    - db.r6g.8xlarge
+    - db.r6g.12xlarge
+    - db.r6g.16xlarge
+    - db.x2g.large
+    - db.x2g.xlarge
+    - db.x2g.2xlarge
+    - db.x2g.4xlarge
+    - db.x2g.8xlarge
+    - db.x2g.12xlarge
+    - db.x2g.16xlarge
+
+  DBSnapshotName:
+    Type: String
+    Description: Optional. DB Snapshot ID to restore database. Leave this blank if you are not restoring from a snapshot.
+    Default: ""
+
+  DBSnapshotSecretsName:
+    Type: String
+    Description: Optional. The name of the AWS Secret that stores the database and GtN credentials used by the snapshot.
+    Default: ""
+
+  DBPort:
+    Type: String
+    Description: The database port Number
+    Default: 5432
+
+  AllocatedStorage:
+    Type: Number
+    Description: The amount of storage to allocate to the database
+    Default: 60
+
+  SNSTopicEmail:
+    Type: String
+    Description: The email address where cloudwatch alarms and database notifications are sent
+    Default: GTN-Notifications-Infrastructure@lifescan.com
+
+  TopicName:
+    Type: String
+    Description: The name of the AWS SNS topic that receives alarms and notifications for the RDS instance
+    Default: lh-nonprod-gtn-rds-aurora-postgres
+
+  EnableDatabaseInitValidation:
+    Type: String
+    Description: Enable SQL validations during lambda database initilization 
+    Default: true
+    AllowedValues: [true, false]
+
+  MasterSecretName:
+    Type: String
+    Description: The name of the AWS Secret for the RDS instance
+    Default: /rds/cluster/nonprod/gtn/aurora-postgres-master
+
+  GtnAppUserSecretName:
+    Type: String
+    Description: The name of the AWS Secret that stores the gtn_app_user credentials
+    Default: lh-nonprod-sm-aurora-postgress-gtn_app_user
+
+  GtnReportingSecretName:
+    Type: String
+    Description: The name of the AWS Secret that stores the gtn_reporting credentials
+    Default: lh-nonprod-sm-aurora-postgress-gtn_app_reporting
+
+  EndpointParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Aurora Postgres endpoint
+    Default: /rds/aurora-postgres/nonprod/endpoint
+
+  SecurityGroupParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Aurora Postgres security group id
+    Default: /rds/aurora-postgres/security-group/nonprod/id
+
+  ClusterArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Aurora Postgres cluster ARN
+    Default: /rds/aurora-postgres/nonprod/arn
+
+  MasterSecretArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Aurora Postgres cluster secret ARN
+    Default: /rds/aurora-postgres/secret/nonprod/master
+
+  GtnAppUserArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the gtn_app_user credentials
+    Default: /rds/aurora-postgres/secret/nonprod/gtn_app_user
+
+  GtnReportingArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the gtn_reporting credentials
+    Default: /rds/aurora-postgres/secret/nonprod/gtn_app_reporting
+
+  DatabaseNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Aurora Postgres cluster secret ARN
+    Default: /rds/aurora-postgres/nonprod/dbname
+
+  MasterSecretNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the Aurora Postgres cluster secret ARN
+    Default: /rds/aurora-postgres/secret/name/nonprod/master
+
+  GtnAppUserNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the gtn_app_user credentials
+    Default: /rds/aurora-postgres/secret/name/nonprod/gtn_app_user
+
+  GtnReportingNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the gtn_reporting credentials
+    Default: /rds/aurora-postgres/secret/name/nonprod/gtn_app_reporting
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The VPC ID where the RDS cluster is deployed
+    Default: /vpc/nonprod/id
+
+  VpcCidr:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The VPC CIDR range
+    Default: /vpc/nonprod/cidr
+
+  PrivateSubnet1Id:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet in the 1st Availability Zone
+    Default: /vpc/subnet/nonprod/private-az1/id
+
+  PrivateSubnet2Id:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet in the 2nd Availability Zone
+    Default: /vpc/subnet/nonprod/private-az2/id
+
+  DatabaseSubnet1Id:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The database subnet in the 1st Availability Zone
+    Default: /vpc/subnet/nonprod/database-az1/id
+
+  DatabaseSubnet2Id:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The database subnet in the 2nd Availability Zone
+    Default: /vpc/subnet/nonprod/database-az2/id
+
+  CodeBuildArtifactBucketName:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket name
+    Default: /s3/codebuild/artifact-bucket/nonprod/name
+
+  CodeBuildArtifactBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket ARN
+    Default: /s3/codebuild/artifact-bucket/nonprod/arn
+
+  GoldLayerReadWriteRoleArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM Parameter that stores the Gold layer Glue role ARN
+    Default: /iam/gold-layer/glue-rw-role/nonprod/arn
+
+  WorkspacesVpcCidr:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket ARN
+    Default: /workspaces/vpc/nonprod/cidr
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Conditions:
+  IsUseDBSnapshot: !Not [!Equals [!Ref DBSnapshotName, ""]]
+  IsNotUseDBSnapshot: !Not [Condition: IsUseDBSnapshot]
+  IsProd: !Equals [!Ref Environment, 'prod']
+  IsReplica: !Or [!Equals [!Ref Environment, 'preprod'], Condition: IsProd]
+  DoDatabaseInit: !Not [Condition: IsUseDBSnapshot]
+
+
+Resources:
+
+  DBTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Ref TopicName
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-${DBName}-topic
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  DBSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: !Ref SNSTopicEmail
+      Protocol: email
+      TopicArn: !Ref DBTopic
+
+  DBTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      PolicyDocument:
+        Statement:
+          - Sid: AllowS3
+            Effect: Allow
+            Principal:
+              Service:
+                - s3.amazonaws.com
+            Action: sns:Publish
+            Resource:
+              - !Ref DBTopic
+      Topics:
+        - !Ref DBTopic
+
+  MonitoringIAMRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: "Allow"
+            Principal:
+              Service:
+                - monitoring.rds.amazonaws.com
+            Action:
+              - "sts:AssumeRole"
+      Path: /
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AmazonRDSEnhancedMonitoringRole
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-monitoring-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  ClusterSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: The security group assigned to the postgres aurora RDS cluster
+      SecurityGroupIngress:
+      - IpProtocol: tcp
+        FromPort: !Ref DBPort
+        ToPort: !Ref DBPort
+        CidrIp: !Ref VpcCidr
+      - IpProtocol: tcp
+        FromPort: !Ref DBPort
+        ToPort: !Ref DBPort
+        CidrIp: !Ref WorkspacesVpcCidr
+      VpcId: !Ref VpcId
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  ClusterSecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      GroupId: !GetAtt ClusterSecurityGroup.GroupId
+      IpProtocol: -1
+      SourceSecurityGroupId: !Ref ClusterSecurityGroup
+      Description: 'Self Reference'
+
+  DBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: !Sub 'The database subnet group for database: ${DBName}'
+      SubnetIds:
+      - !Ref DatabaseSubnet1Id
+      - !Ref DatabaseSubnet2Id
+
+  KMSKey:
+    Type: AWS::KMS::Key
+    Properties:
+      Description: !Sub 'Key for RDS Aurora Postgres cluster: ${DBClusterIdentifier}'
+      KeyPolicy:
+        Version: "2012-10-17"
+        Id: !Ref "AWS::StackName"
+        Statement:
+          - Sid: "Allow administration of the key"
+            Effect: "Allow"
+            Principal:
+              AWS:
+                Fn::Sub: 'arn:${AWS::Partition}:iam::${AWS::AccountId}:root'
+            Action:
+              - "kms:*"
+            Resource: "*"
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  GtnAppUserSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Ref GtnAppUserSecretName
+      Description: !Sub 'User account used by the GtN application to access the Aurora Postgres database: ${DBName}'
+      GenerateSecretString:
+        SecretStringTemplate: !Join
+            - ''
+            - - '{'
+              - '"username": "gtn_app_user", '
+              - !If
+                - IsUseDBSnapshot
+                - !Sub '"password": "{{resolve:secretsmanager:${DBSnapshotSecretsName}:SecretString:GtnAppUserPassword}}",'
+                - !Ref AWS::NoValue
+              - '"host": "'
+              - !GetAtt AuroraDBCluster.Endpoint.Address
+              - '",'
+              - '"port": "'
+              - !Ref DBPort
+              - '",'
+              - '"dbname": "'
+              - !Ref DBName
+              - '",'
+              - '"dbClusterIdentifier": "'
+              - !Ref DBClusterIdentifier
+              - '",'
+              - '"engine": "postgres",'
+              - '"driver_class": "org.postgresql.Driver"'
+              - '}'
+        GenerateStringKey: "password"
+        ExcludeCharacters: '"@/\'
+        ExcludePunctuation: true
+        PasswordLength: 16
+      Tags:
+        - Key: Name
+          Value: !Sub ${DataProductName}-${Environment}-rds-gtn-app-user-secret
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  GtnAppUserSecretResourcePolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      BlockPublicPolicy: True
+      SecretId: !Ref GtnAppUserSecret
+      ResourcePolicy:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            AWS: !Ref GoldLayerReadWriteRoleArn
+          Action: secretsmanager:GetSecretValue
+          Resource: "*"
+        - Effect: Deny
+          Principal:
+            AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+          Action: secretsmanager:DeleteSecret
+          Resource: "*"
+
+  GtnAppReportingSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Ref GtnReportingSecretName
+      Description: !Sub 'Reporting user account used by the GtN application to access the Aurora Postgres database: ${DBName}'
+      GenerateSecretString:
+        SecretStringTemplate: !Join
+            - ''
+            - - '{'
+              - '"username": "gtn_app_reporting", '
+              - !If
+                - IsUseDBSnapshot
+                - !Sub '"password": "{{resolve:secretsmanager:${DBSnapshotSecretsName}:SecretString:GtnAppReportingPassword}}",'
+                - !Ref AWS::NoValue
+              - '"host": "'
+              - !GetAtt AuroraDBCluster.Endpoint.Address
+              - '",'
+              - '"port": "'
+              - !Ref DBPort
+              - '",'
+              - '"dbname": "'
+              - !Ref DBName
+              - '",'
+              - '"dbClusterIdentifier": "'
+              - !Ref DBClusterIdentifier
+              - '",'
+              - '"engine": "postgres",'
+              - '"driver_class": "org.postgresql.Driver"'
+              - '}'
+        GenerateStringKey: "password"
+        ExcludePunctuation: true
+        ExcludeCharacters: '"@/\'
+        PasswordLength: 16
+      Tags:
+        - Key: Name
+          Value: !Sub ${DataProductName}-${Environment}-gtn-app-reporting-user-secret
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  GtnAppReportingSecretResourcePolicy:
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      BlockPublicPolicy: True
+      SecretId: !Ref GtnAppReportingSecret
+      ResourcePolicy:
+        Version: '2012-10-17'
+        Statement:
+        - Effect: Allow
+          Principal:
+            AWS: !Ref GoldLayerReadWriteRoleArn
+          Action: secretsmanager:GetSecretValue
+          Resource: "*"
+        - Effect: Deny
+          Principal:
+            AWS: !Sub arn:aws:iam::${AWS::AccountId}:root
+          Action: secretsmanager:DeleteSecret
+          Resource: "*"
+
+  AuroraMasterSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Ref MasterSecretName
+      Description: !Sub Aurora PostgreSQL master credentials for database ${DBName}
+      GenerateSecretString:
+        SecretStringTemplate: !Join
+            - ''
+            - - '{'
+              - '"username": "'
+              - !Ref DBUsername
+              - '", '
+              - !If
+                - IsUseDBSnapshot
+                - !Sub '"password": "{{resolve:secretsmanager:${DBSnapshotSecretsName}:SecretString:DBPassword}}",'
+                - !Ref AWS::NoValue
+              - '"port": "'
+              - !Ref DBPort
+              - '",'
+              - '"dbname": "'
+              - !Ref DBName
+              - '",'
+              - '"dbClusterIdentifier": "'
+              - !Ref DBClusterIdentifier
+              - '",'
+              - '"engine": "postgres",'
+              - '"driver_class": "org.postgresql.Driver"'
+              - '}'
+        GenerateStringKey: "password"
+        ExcludeCharacters: '"@/\'
+        PasswordLength: 16
+      Tags:
+        - Key: Name
+          Value: !Sub ${DataProductName}-${Environment}-rds-aurora-postgres-master-secret
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  SecretAuroraClusterAttachment:
+    Condition: IsNotUseDBSnapshot
+    Type: AWS::SecretsManager::SecretTargetAttachment
+    Properties:
+      SecretId: !Ref AuroraMasterSecret
+      TargetId: !Ref AuroraDBCluster
+      TargetType: AWS::RDS::DBCluster
+
+  AuroraSecretResourcePolicy:
+    Condition: IsNotUseDBSnapshot
+    Type: AWS::SecretsManager::ResourcePolicy
+    Properties:
+      SecretId: !Ref AuroraMasterSecret
+      ResourcePolicy:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Deny
+            Principal:
+              AWS: !Sub "arn:aws:iam::${AWS::AccountId}:root"
+            Action: secretsmanager:DeleteSecret
+            Resource: "*"
+
+  AuroraDBCluster:
+    Type: AWS::RDS::DBCluster
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    DependsOn:
+      - AuroraMasterSecret
+    Properties:
+      SnapshotIdentifier: !Ref DBSnapshotName
+      CopyTagsToSnapshot: True
+      #DeletionProtection: True
+      MasterUsername:
+        !If [IsUseDBSnapshot, !Ref "AWS::NoValue", !Join ['', ['{{resolve:secretsmanager:', !Ref MasterSecretName, ':SecretString:username}}' ]]]
+      MasterUserPassword:
+        !If [IsUseDBSnapshot, !Ref "AWS::NoValue", !Join ['', ['{{resolve:secretsmanager:', !Ref MasterSecretName, ':SecretString:password}}' ]]]
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      DBClusterIdentifier: !Ref DBClusterIdentifier
+      Engine: !Ref Engine
+      EngineVersion: !Ref EngineVersion
+      Port: !Ref DBPort
+      DatabaseName: !Ref DBName
+      VpcSecurityGroupIds:
+        - !Ref ClusterSecurityGroup
+      DBSubnetGroupName: !Ref DBSubnetGroup
+#      AllocatedStorage: !Ref AllocatedStorage
+#      Iops: !Ref Iops
+#      DBClusterInstanceClass: !Ref DBInstanceClass
+#      BackupRetentionPeriod: 1
+#      StorageType: io1 gp2
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-cluster
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  Instance1:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      CopyTagsToSnapshot: true
+      DBInstanceClass:
+        Ref: DBInstanceClass
+      DBClusterIdentifier: !Ref AuroraDBCluster
+      CACertificateIdentifier: 'rds-ca-rsa2048-g1'
+      Engine: !Ref Engine
+      EngineVersion: !Ref EngineVersion
+      MonitoringInterval: !If [IsProd, 1, 0]
+      MonitoringRoleArn: !If [IsProd, !GetAtt MonitoringIAMRole.Arn, !Ref "AWS::NoValue"]
+      AutoMinorVersionUpgrade: !If [IsProd, 'false', 'true']
+      PubliclyAccessible: false
+#      EnablePerformanceInsights: true
+#      PerformanceInsightsRetentionPeriod: !If [IsProd, 731, 7]
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-instance-1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  Instance2:
+    Condition: IsReplica
+    Type: AWS::RDS::DBInstance
+    DependsOn:
+      - Instance1
+    Properties:
+      CopyTagsToSnapshot: true
+      DBInstanceClass: !Ref DBInstanceClass
+      DBClusterIdentifier: !Ref AuroraDBCluster
+      CACertificateIdentifier: 'rds-ca-rsa2048-g1'
+      Engine: !Ref Engine
+      EngineVersion: !Ref EngineVersion
+      MonitoringInterval: !If [IsProd, 1, 0]
+      MonitoringRoleArn: !If [IsProd, !GetAtt MonitoringIAMRole.Arn, !Ref "AWS::NoValue"]
+      AutoMinorVersionUpgrade: !If [IsProd, 'false', 'true']
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      PubliclyAccessible: false
+ #     EnablePerformanceInsights: true
+ #     PerformanceInsightsRetentionPeriod: !If [IsProd, 365, 7]
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-instance-2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseInitLambdaRole:
+    Type: AWS::IAM::Role
+    Condition: DoDatabaseInit
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+              - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Path: "/"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+        - arn:aws:iam::aws:policy/AdministratorAccess
+      Policies:
+        - PolicyName: secretaccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref AuroraMasterSecret
+              - Effect: Allow
+                Action:
+                - s3:*
+                Resource: !Ref CodeBuildArtifactBucketArn
+              - Effect: Allow
+                Action: "*"
+                Resource: "*"
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-lambda-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseInitLambda:
+    Condition: DoDatabaseInit
+    Type: AWS::Lambda::Function
+    DependsOn:
+      - DatabaseInitLambdaRole
+    Properties:
+      FunctionName: !Sub lh-${Environment}-lambda-${DataProductName}-rds-aurora-postgres-database-init
+      Description: Initialize newly Created Aurora PostgreSQL Database using SQL seed scripts
+      Handler: index.lambda_handler
+      MemorySize: 128
+      Role: !GetAtt DatabaseInitLambdaRole.Arn
+      Runtime: python3.11
+      Timeout: 900
+      Code:
+        S3Bucket: !Ref CodeBuildArtifactBucketName
+        S3Key: !Sub ${DataProductName}/lambdas/rds-aurora-postgres.zip
+      VpcConfig:
+        SecurityGroupIds:
+         - !Ref ClusterSecurityGroup
+        SubnetIds:
+            - !Ref PrivateSubnet1Id
+            - !Ref PrivateSubnet2Id
+      Environment:
+        Variables:
+          REGION: !Ref AWS::Region
+          DB_SECRET: !Ref MasterSecretName
+          DATA_PRODUCT_NAME: !Ref DataProductName
+          ARTIFACT_BUCKET: !Ref CodeBuildArtifactBucketName
+          GTN_APP_USER_SECRET: !Ref GtnAppUserSecretName
+          GTN_REPORTING_SECRET: !Ref GtnReportingSecretName
+          ENABLE_VALIDATIONS: !Ref EnableDatabaseInitValidation
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-lambda
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseInit:
+    Condition: DoDatabaseInit
+    Type: Custom::DatabaseInit
+    DependsOn:
+      - Instance1
+    Version: "1.0"
+    Properties:
+      ServiceToken: !GetAtt DatabaseInitLambda.Arn
+
+  CPUUtilizationAlarm1:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+      - Ref: DBTopic
+      AlarmDescription: 'CPU_Utilization'
+      Dimensions:
+      - Name: DBInstanceIdentifier
+        Value:
+          Ref: Instance1
+      MetricName: CPUUtilization
+      Statistic: Maximum
+      Namespace: 'AWS/RDS'
+      Threshold: '80'
+      Unit: Percent
+      ComparisonOperator: 'GreaterThanOrEqualToThreshold'
+      Period: '60'
+      EvaluationPeriods: '5'
+      TreatMissingData: 'notBreaching'
+
+  CPUUtilizationAlarm2:
+    Condition: IsReplica
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+      - Ref: DBTopic
+      AlarmDescription: 'CPU_Utilization'
+      Dimensions:
+      - Name: DBInstanceIdentifier
+        Value:
+          Ref: Instance2
+      MetricName: CPUUtilization
+      Statistic: Maximum
+      Namespace: 'AWS/RDS'
+      Threshold: '80'
+      Unit: Percent
+      ComparisonOperator: 'GreaterThanOrEqualToThreshold'
+      Period: '60'
+      EvaluationPeriods: '5'
+      TreatMissingData: 'notBreaching'
+
+  MaxUsedTxIDsAlarm1:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+      - Ref: DBTopic
+      AlarmDescription: 'Maximum Used Transaction IDs'
+      Dimensions:
+      - Name: DBInstanceIdentifier
+        Value:
+          Ref: Instance1
+      MetricName: 'MaximumUsedTransactionIDs'
+      Statistic: Average
+      Namespace: 'AWS/RDS'
+      Threshold: '600000000'
+      Unit: Count
+      ComparisonOperator: 'GreaterThanOrEqualToThreshold'
+      Period: '60'
+      EvaluationPeriods: '5'
+      TreatMissingData: 'notBreaching'
+
+  MaxUsedTxIDsAlarm2:
+    Condition: IsReplica
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+      - Ref: DBTopic
+      AlarmDescription: 'Maximum Used Transaction IDs'
+      Dimensions:
+      - Name: DBInstanceIdentifier
+        Value:
+          Ref: Instance2
+      MetricName: 'MaximumUsedTransactionIDs'
+      Statistic: Average
+      Namespace: 'AWS/RDS'
+      Threshold: '600000000'
+      Unit: Count
+      ComparisonOperator: 'GreaterThanOrEqualToThreshold'
+      Period: '60'
+      EvaluationPeriods: '5'
+      TreatMissingData: 'notBreaching'
+
+  FreeLocalStorageAlarm1:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+      - Ref: DBTopic
+      AlarmDescription: 'Free Local Storage'
+      Dimensions:
+      - Name: DBInstanceIdentifier
+        Value:
+          Ref: Instance1
+      MetricName: 'FreeLocalStorage'
+      Statistic: Average
+      Namespace: 'AWS/RDS'
+      Threshold: '5368709120'
+      Unit: Bytes
+      ComparisonOperator: 'LessThanOrEqualToThreshold'
+      Period: '60'
+      EvaluationPeriods: '5'
+      TreatMissingData: 'notBreaching'
+
+  FreeLocalStorageAlarm2:
+    Condition: IsReplica
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      ActionsEnabled: true
+      AlarmActions:
+      - Ref: DBTopic
+      AlarmDescription: 'Free Local Storage'
+      Dimensions:
+      - Name: DBInstanceIdentifier
+        Value:
+          Ref: Instance2
+      MetricName: 'FreeLocalStorage'
+      Statistic: Average
+      Namespace: 'AWS/RDS'
+      Threshold: '5368709120'
+      Unit: Bytes
+      ComparisonOperator: 'LessThanOrEqualToThreshold'
+      Period: '60'
+      EvaluationPeriods: '5'
+      TreatMissingData: 'notBreaching'
+
+  DatabaseClusterEventSubscription:
+    Type: AWS::RDS::EventSubscription
+    Properties:
+      EventCategories:
+      - failover
+      - failure
+      - notification
+      SnsTopicArn: !Ref DBTopic
+      SourceIds: [!Ref AuroraDBCluster]
+      SourceType: 'db-cluster'
+
+  DatabaseInstanceEventSubscription:
+    Type: AWS::RDS::EventSubscription
+    Properties:
+      EventCategories:
+      - availability
+      - configuration change
+      - deletion
+      - failover
+      - failure
+      - maintenance
+      - notification
+      - recovery
+      SnsTopicArn: !Ref DBTopic
+      SourceIds:
+      - !Ref Instance1
+      - !If [IsReplica, !Ref Instance2, !Ref "AWS::NoValue"]
+      SourceType: 'db-instance'
+
+  AuroraEndpointParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the endpoint address of the Aurora Postgres RDS cluster
+      Name: !Ref EndpointParameterName
+      Value: !GetAtt AuroraDBCluster.Endpoint.Address
+      Tags:
+        Name: !Ref EndpointParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  AuroraClusterSecurityGroupParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the ID of the Aurora Postgres security group
+      Name: !Ref SecurityGroupParameterName
+      Value: !GetAtt ClusterSecurityGroup.GroupId
+      Tags:
+        Name: !Ref SecurityGroupParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  AuroraClusterArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the Aurora Postgres RDS cluster ARN
+      Name: !Ref ClusterArnParameterName
+      Value: !GetAtt AuroraDBCluster.DBClusterArn
+      Tags:
+        Name: !Ref ClusterArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  MasterSecretArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the Aurora Postgres RDS cluster master user password secret ARN
+      Name: !Ref MasterSecretArnParameterName
+      Value: !Ref AuroraMasterSecret
+      Tags:
+        Name: !Ref MasterSecretArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  GtnAppUserArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the GtN app user credentials secret ARN
+      Name: !Ref GtnAppUserArnParameterName
+      Value: !Ref GtnAppUserSecret
+      Tags:
+        Name: !Ref GtnAppUserArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  GtnAppReportingArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the GtN app reporting credentials secret ARN
+      Name: !Ref GtnReportingArnParameterName
+      Value: !Ref GtnAppReportingSecret
+      Tags:
+        Name: !Ref GtnReportingArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  DatabaseNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the Aurora Postgres RDS database name
+      Name: !Ref DatabaseNameParameterName
+      Value: !Ref DBName
+      Tags:
+        Name: !Ref DatabaseNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  MasterSecretNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the Aurora Postgres RDS cluster master user password secret name
+      Name: !Ref MasterSecretNameParameterName
+      Value: !Ref MasterSecretName
+      Tags:
+        Name: !Ref MasterSecretNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  GtnAppUserNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the GtN app user credentials secret name
+      Name: !Ref GtnAppUserNameParameterName
+      Value: !Ref GtnAppUserSecretName
+      Tags:
+        Name: !Ref GtnAppUserNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+  GtnAppReportingNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the GtN app reporting credentials secret name
+      Name: !Ref GtnReportingNameParameterName
+      Value: !Ref GtnReportingSecretName
+      Tags:
+        Name: !Ref GtnReportingNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: GtN
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  AuroraMasterSecretArn:
+    Value: !Ref AuroraMasterSecret
+
+  AuroraMasterSecretName:
+    Value: !Ref MasterSecretName
+
+  AuroraClusterSecurityGroup:
+    Value: !Ref ClusterSecurityGroup
+
+  AuroraClusterArn:
+    Value: !GetAtt AuroraDBCluster.DBClusterArn
+
+  AuroraClusterEndpointAddress:
+    Value: !GetAtt AuroraDBCluster.Endpoint.Address
+
+  AuroraClusterReaderEndpointAddress:
+    Value: !GetAtt AuroraDBCluster.ReadEndpoint.Address

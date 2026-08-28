@@ -1,0 +1,8 @@
+region              =
+organization        =
+project             =
+env                 = 
+account_id          = 
+bitbucket_idp_url   = 
+bitbucket_audience  =
+bitbucket_repo_uuid = 

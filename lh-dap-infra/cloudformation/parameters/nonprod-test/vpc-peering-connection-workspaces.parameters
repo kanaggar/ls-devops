@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "PeerVpcId",
+    "ParameterValue": "vpc-0cd76b4bdd00f50fc"
+  },
+  {
+    "ParameterKey": "PeeringConnectionIdParameterName",
+    "ParameterValue": "/vpc/peering-connection/nonprod-test/workspaces/id"
+  }
+]

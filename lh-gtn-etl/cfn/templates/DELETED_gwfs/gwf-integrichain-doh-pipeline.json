@@ -1,0 +1,174 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow IC",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+      "ICGlueWorkflow":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-integrichain-doh-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	  "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-integrichain_doh_pipeline_wf_success_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(15 06 17 * ? *)",
+            "StartOnCreation": true,
+            "WorkflowName":{
+               "Ref":"ICGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-integrichain-doh-report-success-notification-start"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_integrichain_pipeline_raw_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-integrichain-doh-report-success-notification-start"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"ICGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-integrichain"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_integrichain_pipeline_pro_852_finances_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-integrichain"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"ICGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-tb-852-finances-weekly-table"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_integrichain_pipeline_prep_852_finances_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-tb-852-finances-weekly-table"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"ICGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-tb-852-finances-weekly-table"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_integrichain_pipeline_upsert_master_job"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-tb-852-finances-weekly-table"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"ICGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-ic-doh-rep-master-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-integrichain_doh_pipeline_wf_success_notification_end"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation":true,
+            "Predicate":{
+               "Conditions":[
+                  {
+                     "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-ic-doh-rep-master-upsert"},
+                     "LogicalOperator":"EQUALS",
+                     "State":"SUCCEEDED"
+                  }
+               ],
+               "Logical":"AND"
+            },
+            "WorkflowName":{
+               "Ref":"ICGlueWorkflow"
+            },
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-integrichain-doh-report-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

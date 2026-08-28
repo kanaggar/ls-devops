@@ -1,0 +1,38 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/lh-dlc-etl"
+  },
+  {
+    "ParameterKey": "Branch",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  },
+  {
+    "ParameterKey": "BitBucketConnectionArn",
+    "ParameterValue": "/codestar/bitbucket/preprod/arn"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/preprod/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/preprod/arn"
+  },
+  {
+    "ParameterKey": "GlueAssetsBucketName",
+    "ParameterValue": "/s3/glue/scripts/preprod/name"
+  },
+  {
+    "ParameterKey": "GlueAssetsBucketArn",
+    "ParameterValue": "/s3/glue/scripts/preprod/arn"
+  }
+]

@@ -1,0 +1,44 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: DynamoDB table for execution and pipeline logs
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+Resources:
+
+  ExecutionLogTable: 
+    Type: AWS::DynamoDB::Table
+    Properties: 
+      TableName: !Sub lh-${Environment}-ddb-execution-log-jhahn
+      AttributeDefinitions: 
+        - AttributeName: ID-Key
+          AttributeType: S
+        - AttributeName: raw_ingest_start_time
+          AttributeType: S
+      KeySchema: 
+        - AttributeName: ID-Key
+          KeyType: HASH
+        - AttributeName: raw_ingest_start_time
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST
+
+  DataPipelineConfigTable: 
+    Type: AWS::DynamoDB::Table
+    Properties: 
+      TableName: !Sub lh-${Environment}-ddb-data-pipeline-config-jhahn
+      AttributeDefinitions: 
+        - AttributeName: ID-Key
+          AttributeType: S
+        - AttributeName: create_date
+          AttributeType: S
+      KeySchema: 
+        - AttributeName: ID-Key
+          KeyType: HASH
+        - AttributeName: create_date
+          KeyType: RANGE
+      BillingMode: PAY_PER_REQUEST

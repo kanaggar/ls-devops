@@ -1,0 +1,63 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-cgm-cheatsheet.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--config_key": "citrix-cgm_cheatsheet_non_us-silver_load",
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cgm-cheatsheet"
+                    },
+                    "--additional-python-modules": "openpyxl>=3.1.2,xlsxwriter>=3.0.2",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                },
+                "Description": "Job to fetch data from Bronze Bucket to Silver Bucket",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 8
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 1,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cgm-cheatsheet"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"
+                },
+                "Timeout": 121,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "citrix_to_silver_load"
+                }
+            }
+        }
+    }
+}

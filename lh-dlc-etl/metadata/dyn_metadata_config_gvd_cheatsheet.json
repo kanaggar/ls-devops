@@ -1,0 +1,38 @@
+[
+{
+ "ID-Key": "redshift-gvd_cheatsheet-proc_call",
+ "create_date": "2024-07-12 11:35:20",
+ "app_name": "PG_CALL_PROCEDURE_REDSHIFT",
+ "comment": "truncate and load rpt_gvd_cheatsheet table",
+ "ingestion_subject": "gvd_cheatsheet",
+ "is_active": "Y",
+ "procedure_to_call": "dwh.truncate_and_load_rpt_gvd_cheatsheet()",
+ "processing_zone": "redshift_proc_end",
+ "redshift_schema": "dwh",
+ "secret_name": "lh-{ENV}-sm-redshift-etl-user",
+ "secret_region_name": "{AWS_REGION_NAME}",
+ "source": "lh",
+ "target_table_name": "rpt_gvd_cheatsheet",
+ "update_date": "024-07-12 11 11:35:20",
+ "wf_name": "lh-{ENV}-dlc-sf-etl-gvd-cheatsheet-pipeline"
+},
+{
+ "ID-Key": "redshift-gvd_cheatsheet-outbound",
+ "create_date": "2024-07-16 11:35:20",
+ "app_name": "REDSHIFT_GVD_CHEATSHEET_OUTBOUND",
+ "base_s3_output_path": "s3://lh-{ENV}-gold-outbound-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}/GVD_cheatsheet/output/",
+ "body_text": "Hi Team,\n\nJob :: {job_name} has run successfully.\n\n\nThanks,\nAWS Team",
+ "ingestion_subject": "gvd_cheatsheet",
+ "input_file": "s3://lh-{ENV}-gold-outbound-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}/GVD_cheatsheet/input/Cheat Sheet.xlsx",
+ "is_active": "Y",
+ "processing_zone": "redshift_proc_end",
+ "query": "SELECT COUNTRY, MANUFACTURER, DATE, VOLUME_IN_MILLIONS, VOL_PRESENT_YR, VOL_PREVIOUS_YR, TOTAL_VOL_PRESENT_YR, TOTAL_VOL_PREVIOUS_YR, YOY_GROWTH, MKT_SHARE_PRESENT_YR, SHARE_CHANGE_POINTS FROM DWH.RPT_GVD_CHEATSHEET",
+ "recipient_email": "Lfs_operate_analytics@lifescan.com",
+ "secret_name": "lh-{ENV}-sm-redshift-etl-user",
+ "sender_email": "Lfs_operate_analytics@lifescan.com",
+ "source": "lh",
+ "subject": "[{ENV}] Job :: {job_name} has run successfully",
+ "update_date": "2024-07-16 11:35:20",
+ "wf_name": "lh-{ENV}-dlc-sf-etl-gvd-cheatsheet-pipeline"
+}
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "RedshiftSchedulerRoleNameParameterName",
+    "ParameterValue": "/iam/redshift-scheduler-role/preprod/name"
+  },
+  {
+    "ParameterKey": "RedshiftSchedulerRoleArnParameterName",
+    "ParameterValue": "/iam/redshift-scheduler-role/preprod/arn"
+  }
+]

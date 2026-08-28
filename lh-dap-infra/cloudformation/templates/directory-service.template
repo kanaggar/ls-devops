@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: AWS SimpleAD Directory Service
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  DomainName:
+    Type: String
+    Description: Provide the domain FQDN
+    Default: corp.amazonworkspaces.com
+
+  Size:
+    Type: String
+    Description: Size of Directory
+    AllowedValues:
+      - Small
+      - Large
+    Default: Small
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The VPC ID where the RDS cluster is deployed
+    Default: /vpc/nonprod/id
+
+  PublicSubnet1:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The public subnet in the 1st Availability Zone
+    Default: /vpc/subnet/nonprod/public-az1
+
+  PublicSubnet2:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The public subnet in the 2nd Availability Zone
+    Default: /vpc/subnet/nonprod/public-az2
+
+
+Resources:
+
+  DirectoryServicePassword:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: SimpleADPassword
+      Description: Secret for SimpleAD Directory Service
+      GenerateSecretString:
+        SecretStringTemplate: '{"username": "admin"}'
+        GenerateStringKey: "password"
+        PasswordLength: 30
+        ExcludeCharacters: '"@/\'
+
+  SimpleAD:
+    Type: AWS::DirectoryService::SimpleAD
+    Properties:
+      CreateAlias: false
+      EnableSso: false
+      Name: !Ref DomainName
+      Password: '{{resolve:secretsmanager:SimpleADPassword:SecretString:password}}'
+      Size: !Ref Size
+      VpcSettings:
+        VpcId: !Ref VpcId
+        SubnetIds:
+          - !Ref PublicSubnet1
+          - !Ref PublicSubnet2
+
+
+Outputs:
+
+  DirectoryID:
+    Description: Directory ID
+    Value: !Ref SimpleAD
+
+  PrimaryDNS:
+    Description: Primary Directory DNS
+    Value: !Select
+      - 0
+      - !GetAtt
+        - SimpleAD
+        - DnsIpAddresses
+
+  SecondaryDNS:
+    Description: Seconday Directory DNS
+    Value: !Select
+      - 1
+      - !GetAtt
+        - SimpleAD
+        - DnsIpAddresses

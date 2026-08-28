@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnetAZ1",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1"
+  },
+  {
+    "ParameterKey": "PrivateSubnetAZ2",
+    "ParameterValue": "/vpc/subnet/preprod/private-az2"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/preprod/id"
+  }
+]

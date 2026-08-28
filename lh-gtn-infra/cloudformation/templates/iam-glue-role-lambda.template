@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: GtN lambda execution role used by AWS Glue jobs
+
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  AuroraClusterArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ARN of the Aurora Postgres RDS cluster
+    Default: /rds/aurora-postgres/nonprod/arn
+
+  AuroraMasterSecretArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ARN of the Aurora Postgres RDS cluster master credentials secret
+    Default: /rds/aurora-postgres/secret/nonprod/master
+
+
+Resources:
+
+  GlueRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to lambda to run AWS Glue jobs
+      Policies:
+        - PolicyName: !Sub lh-${Environment}-${DataProductName}-glue-lambda-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: glue:StartWorkflowRun
+                Resource: !Ref AuroraClusterArn
+              - Effect: Allow
+                Action: rds-data:ExecuteStatement
+                Resource: !Ref AuroraClusterArn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource: !Ref AuroraMasterSecretArn
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      RoleName: !Sub lh-${Environment}-${DataProductName}-glue-lambda-role
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-glue-lambda-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: mwitzel@lifescan.com
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+
+Outputs:
+
+  RoleName:
+    Description: AWS Glue Service IAM Role
+    Value: !Ref GlueRole
+
+  RoleArn:
+    Description: AWS Glue Service IAM Role ARN
+    Value: !GetAtt GlueRole.Arn

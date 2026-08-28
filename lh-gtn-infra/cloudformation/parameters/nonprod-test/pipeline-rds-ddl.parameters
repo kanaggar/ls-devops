@@ -1,0 +1,30 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/lh-gtn-db"
+  },
+  {
+    "ParameterKey": "Branch",
+    "ParameterValue": "develop"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  },
+  {
+    "ParameterKey": "BitBucketConnectionArn",
+    "ParameterValue": "/codestar/bitbucket/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/arn"
+  }
+]

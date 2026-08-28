@@ -1,0 +1,159 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: "Creates the SAML IdP for the LifeScan Okta account: https://lifescan.okta.com/app/exkwkea4qw6BhT8SI357/sso/saml/metadata"
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: preprod
+
+  OktaSsoUserAccessKeyParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the Okta IAM user access key
+    Default: /iam/user/OktaSSOuser/preprod/access-key-id
+
+  OktaSsoUserAccessKeySecretName:
+    Type: String
+    Description: The name of the AWS Secret to store the Okta IAM user secret access key
+    Default: /iam/user/OktaSSOuser/preprod/secret-access-key
+
+  OktaSamlIdpArnParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the Okta SAML IdP ARN
+    Default: /iam/saml/okta/preprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  OktaSamlIdp:
+    Type: AWS::IAM::SAMLProvider
+    Properties:
+      Name: !Sub lh-${Environment}-okta-saml-idp
+      SamlMetadataDocument: !Sub |
+          <?xml version="1.0" encoding="UTF-8"?>
+          <md:EntityDescriptor xmlns:md="urn:oasis:names:tc:SAML:2.0:metadata" entityID="http://www.okta.com/exkwf9lfcz7VTVGM8357">
+              <md:IDPSSODescriptor WantAuthnRequestsSigned="false" protocolSupportEnumeration="urn:oasis:names:tc:SAML:2.0:protocol">
+              <md:KeyDescriptor use="signing">
+                  <ds:KeyInfo xmlns:ds="http://www.w3.org/2000/09/xmldsig#">
+                  <ds:X509Data>
+                      <ds:X509Certificate>MIIDoDCCAoigAwIBAgIGAYrhVU7hMA0GCSqGSIb3DQEBCwUAMIGQMQswCQYDVQQGEwJVUzETMBEGA1UECAwKQ2FsaWZvcm5pYTEWMBQGA1UEBwwNU2FuIEZyYW5jaXNjbzENMAsGA1UECgwET2t0YTEUMBIGA1UECwwLU1NPUHJvdmlkZXIxETAPBgNVBAMMCGxpZmVzY2FuMRwwGgYJKoZIhvcNAQkBFg1pbmZvQG9rdGEuY29tMB4XDTIzMDkyOTE0MjUxOFoXDTMzMDkyOTE0MjYxOFowgZAxCzAJBgNVBAYTAlVTMRMwEQYDVQQIDApDYWxpZm9ybmlhMRYwFAYDVQQHDA1TYW4gRnJhbmNpc2NvMQ0wCwYDVQQKDARPa3RhMRQwEgYDVQQLDAtTU09Qcm92aWRlcjERMA8GA1UEAwwIbGlmZXNjYW4xHDAaBgkqhkiG9w0BCQEWDWluZm9Ab2t0YS5jb20wggEiMA0GCSqGSIb3DQEBAQUAA4IBDwAwggEKAoIBAQDMtoc5R5iDQou94a1coySE9xDP3RV7KIL8XRAzk8wYy+5eehiK3m4l9JJsrsNcK5HuJEKlQfpmVgBqG8KixmZn6tZcy9WiOhYnn5Ot3I821GVprcwHovSBOfoi4fFw/IdebnpR+FqATbIyEvf1brwTol7eNJRv0HVgEVWwsKXawMxyLOUVsHhFHWT6/1NuQE2xfmNqT6t+znRgbm3rC4NEfZF0HBBkikSDVMmZCcYGHKioXDRuPY4E+qmR8JxHYcJ3DlfXuHFZB228dyWDdiduEwbmlRuHp5/qX1UK0TjwaUAgMG4fzdWw4fMKI39dJTJyCg2XgoCElvcnQFs28MFbAgMBAAEwDQYJKoZIhvcNAQELBQADggEBADTiTjgQS+HqEIvkTnxPUaxDS1hxQXc/zsRlSXkg0XhZZZqwaEMzuqGb9+VNwXV8ZuhCXsju/WTo0tQdH7Nz5/CbnLlk0zd2gf6mftg37UVK8jcNxKEbFhTLTDlULsn6ZypKPAAVSajs9RXeQnGsHcl6Y+LLS8HJjpyK8AhQ/zpxR/StAOGOB30bxfPpdXtwbrOp4GK2Z2aPdi6N94GOYDuIEh3pMMrAoYl1KWxFhO3sedjctCrPVDe9lR1kiWmVz4QaiympBDrBHSnWyp655zpb2FuJTHHeegEz+uqsc4fMCGgvA2+ARlfznXit5NPEpKFwjyIk2j47ccL/KsRj6BI=</ds:X509Certificate>
+                  </ds:X509Data>
+                  </ds:KeyInfo>
+              </md:KeyDescriptor>
+              <md:NameIDFormat>urn:oasis:names:tc:SAML:1.1:nameid-format:emailAddress</md:NameIDFormat>
+              <md:NameIDFormat>urn:oasis:names:tc:SAML:2.0:nameid-format:unspecified</md:NameIDFormat>
+              <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-POST" Location="https://lifescan.okta.com/app/amazon_aws/exkwf9lfcz7VTVGM8357/sso/saml"/>
+              <md:SingleSignOnService Binding="urn:oasis:names:tc:SAML:2.0:bindings:HTTP-Redirect" Location="https://lifescan.okta.com/app/amazon_aws/exkwf9lfcz7VTVGM8357/sso/saml"/>
+              </md:IDPSSODescriptor>
+          </md:EntityDescriptor>
+      Tags:
+          - Key: Name
+            Value: !Sub lh-${Environment}-okta-saml-idp
+          - Key: Environment
+            Value: !Ref Environment
+          - Key: Owner
+            Value: !Ref OwnerTag
+          - Key: Project
+            Value: DAP
+          - Key: BusinessUnit
+            Value: Finance
+
+  OktaSsoUserPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: okta-sso-user-policy
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+        - Effect: Allow
+          Action:
+            - iam:ListRoles
+            - iam:ListAccountAliases
+          Resource: '*'
+      Users:
+      - !Ref OktaSsoUser
+
+  OktaSsoUser:
+    Type: AWS::IAM::User
+    Properties:
+      UserName: OktaSSOuser
+      Tags:
+        - Key: Name
+          Value: !Sub ${Environment}-OktaSSOuser
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  OktaSsoUserAccessKey:
+    DependsOn: OktaSsoUser
+    Type: AWS::IAM::AccessKey
+    Properties:
+      UserName: OktaSSOuser
+
+  OktaSsoUserAccessKeyParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: The access key used by the OktaSSOuser SAML IdP
+      Name: !Ref OktaSsoUserAccessKeyParameterName
+      Value: !Ref OktaSsoUserAccessKey
+      Tags:
+        Name: !Ref OktaSsoUserAccessKeyParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  OktaSsoUserAccessKeySecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Ref OktaSsoUserAccessKeySecretName
+      Description: This secret stores the Okta SSO user access key and secret access key
+      SecretString: !GetAtt OktaSsoUserAccessKey.SecretAccessKey
+      Tags:
+      - Key: Name
+        Value: !Ref OktaSsoUserAccessKeySecretName
+      - Key: Environment
+        Value: !Ref Environment
+      - Key: Owner
+        Value: !Ref OwnerTag
+      - Key: Project
+        Value: DAP
+      - Key: BusinessUnit
+        Value: Finance
+
+  OktaSamlIdpArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: The SAML IdP ARN
+      Name: !Ref OktaSamlIdpArnParameterName
+      Value: !Ref OktaSamlIdp
+      Tags:
+        Name: !Ref OktaSamlIdpArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  OktaSamlIdpArn:
+    Value: !Ref OktaSamlIdp
+
+  OktaSsoUser:
+    Value: !Ref OktaSsoUser

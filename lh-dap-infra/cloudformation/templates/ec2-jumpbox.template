@@ -1,0 +1,94 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: Jumpbox to access the VPC via SSM
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  InstanceType:
+    Type: String
+    Description: The EC2 Instance Type for the Jumpbox EC2 Instance
+    Default: t3.2xlarge
+
+  KeyPairName:
+    Type: String
+    Description: The name of the Jumpbox EC2 Instance
+
+  ImageId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The Amazon Machine Image (AMI) for the PowerBI EC2 Instance
+    Default: /aws/service/ami-windows-latest/TPM-Windows_Server-2022-English-Full-Base
+
+  PrivateSubnetId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet ID to assign the EC2 instance
+    Default: /vpc/subnet/nonprod/private-az1
+
+
+Resources:
+
+  JumpboxKeyPair:
+    Type: AWS::EC2::KeyPair
+    Properties:
+      KeyName: !Ref KeyPairName
+
+  Ec2Jumpbox:
+    Type: AWS::EC2::Instance
+    Properties:
+      IamInstanceProfile: !Ref InstanceProfile
+      ImageId: !Ref ImageId
+      KeyName: !Ref JumpboxKeyPair
+      InstanceType: !Ref InstanceType
+      SubnetId: !Ref PrivateSubnetId
+      BlockDeviceMappings:
+      - DeviceName: "/dev/sda1"
+        Ebs:
+          VolumeType: "io1"
+          Iops: "200"
+          DeleteOnTermination: "false"
+          VolumeSize: "30"
+      - DeviceName: "/dev/sdk"
+        NoDevice: {}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-jumpbox-${KeyPairName}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: mwitzel@lifescan.com
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  InstanceProfile:
+      Type: AWS::IAM::InstanceProfile
+      Properties:
+        Path: /
+        Roles:
+          - !Ref InstanceRole
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Principal:
+              Service:
+                - ec2.amazonaws.com
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+
+
+Outputs:
+
+  KeyID:
+    Description: The KeyPair ID
+    Value: !GetAtt JumpboxKeyPair.KeyPairId

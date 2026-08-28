@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-qc1-qc2-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "Workflow started successfully",
+              "States": {
+                "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-qc1-qc2-pipeline",
+                      "--app_name": "GVD_QC_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-dlc-gj-store-proc-call"
+                },
+                "lh-${Environment}-gold-dlc-gj-store-proc-call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-qc1_restatement_check-proc_call"
+                    }
+                  },
+                  "Next": "lh-${Environment}-gold-dlc-gj-store-proc-call-2"
+                },
+                "lh-${Environment}-gold-dlc-gj-store-proc-call-2": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-qc2_growth_check_fact-proc_call"
+                    }
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-qc1-qc2-pipeline",
+                      "--app_name": "GVD_QC_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }
+        

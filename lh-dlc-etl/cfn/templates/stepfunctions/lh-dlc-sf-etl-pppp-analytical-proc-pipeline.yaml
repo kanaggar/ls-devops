@@ -1,0 +1,81 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-pppp-analytical-proc-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "StartAt": "analytical_script_scheduler-1",
+          "States": {
+            "analytical_script_scheduler-1": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp",
+                "Arguments": {
+                  "--config_key": "redshift-sftp_pppp_symphony_analytical_script_schedule_1-proc_call"
+                }
+              },
+              "Next": "analytical_script_scheduler-2"
+            },
+            "analytical_script_scheduler-2": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp",
+                "Arguments": {
+                  "--config_key": "redshift-sftp_pppp_symphony_analytical_script_schedule_2-proc_call"
+                }
+              },
+              "Next": "analytical-script-scheduler-nbrx"
+            },
+            "analytical-script-scheduler-nbrx": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp",
+                "Arguments": {
+                  "--config_key": "redshift-sftp_pppp_symphony_analytical_script_schedule_nbrx-proc_call"
+                }
+              },
+              "Next": "adhoc-override"
+            },
+            "adhoc-override": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp",
+                "Arguments": {
+                  "--config_key": "redshift-sftp_pppp_symphony_pppp_adhoc_override-proc_call"
+                }
+              },
+              "Next": "adhoc-override excel file generation"
+            },
+            "adhoc-override excel file generation": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-formulary-override-outbound",
+                "Arguments": {
+                  "--config_key": "lh-formulary_override-citrix-outbound"
+                }
+              },
+              "End": true
+            }
+          }
+        }

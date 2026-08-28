@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "LambdaReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/bronze-layer/lambda-rw-role/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "LambdaReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/bronze-layer/lambda-rw-role/nonprod-test/arn"
+  }
+]

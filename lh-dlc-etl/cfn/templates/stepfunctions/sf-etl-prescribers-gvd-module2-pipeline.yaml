@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-prescribers-gvd-module2-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: !Sub |
+          {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+              "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-gvd-module2-imsproductgrouping-pipeline",
+                    "--app_name": "GVD_MODULE2_PRESCRIBERS_PIPELINE_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "Next": "GVD Module 2 Prescribers Bronze Load"
+              },
+              "GVD Module 2 Prescribers Bronze Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                  "Arguments": {
+                    "--config_key": "citrix-gvd-module2-prescribers_bronze_load"
+                  }
+                },
+                "Next": "GVD Module 2 Prescribers Silver Load"
+              },
+              "GVD Module 2 Prescribers Silver Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd-module2",
+                  "Arguments": {
+                    "--config_key": "citrix-gvd-module2-prescribers-silver_load"
+                  }
+                },
+                "Next": "GVD Module 2 Prescribers Gold Load"
+              },
+              "GVD Module 2 Prescribers Gold Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                  "Arguments": {
+                    "--config_key": "citrix-gvd-module2-prescribers-gold_load"
+                  }
+                },
+                "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-gvd-module2-imsproductgrouping-pipeline",
+                    "--app_name": "GVD_MODULE2_PRESCRIBERS_PIPELINE_SUCCESS_NOTIFICATION_END"
+                  }
+                },
+                "End": true
+              }
+            }
+          }

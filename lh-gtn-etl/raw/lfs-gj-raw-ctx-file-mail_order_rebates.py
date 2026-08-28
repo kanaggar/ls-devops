@@ -1,0 +1,122 @@
+import sys
+from datetime import datetime
+from awsglue.utils import getResolvedOptions
+import lfs_gj_ctx_file_util
+
+args = getResolvedOptions(sys.argv, ['ENV'])
+v_env = args['ENV'].lower().strip()
+print("v_env=", v_env)
+
+############################################### PROCESS LOGGING ACTIVITY STARTS #######################################################
+start_timestamp = datetime.today().strftime("%Y-%m-%d-%H:%M:%S")
+v_year, v_month, v_day = datetime.today().strftime("%Y"), datetime.today().strftime("%m"), datetime.today().strftime("%d")
+parameters = getResolvedOptions(sys.argv, ['ENV', 'JOB_NAME', 's3_bucket_name', 's3_path', 'config_table_name', 'log_table_name', 'config_key_prefix'])
+
+v_env = parameters['ENV'].lower().strip()
+print("v_env=", v_env)
+
+v_glue_ingest_job_id = parameters['JOB_NAME']
+v_bucket_name = parameters['s3_bucket_name']
+v_s3_path = parameters['s3_path']
+v_s3_folder = "{}".format(v_s3_path)
+v_target_s3_path = "year={}/month={}/day={}/".format(v_year, v_month, v_day)
+v_config_table_name = parameters['config_table_name']
+v_log_table_name = parameters['log_table_name']
+v_config_key_prefix = parameters['config_key_prefix']
+v_job_id = lfs_gj_ctx_file_util.get_glue_job_run_id(v_glue_ingest_job_id)
+v_source_location, v_source, v_ingestion_subject = '', '', ''
+v_layer_type = "RAW"
+v_validation_type = "PRE-VALID"
+validation_dict = {'glue_process_job_run_id': v_job_id, 'glue_process_job_id': v_glue_ingest_job_id}
+dynamo_tbl_list = [v_config_table_name, v_log_table_name]
+dynamo_tbl_flg, error_msg, table_name = lfs_gj_ctx_file_util.dynamo_db_table_valid(dynamo_tbl_list)
+if dynamo_tbl_flg is False:
+    lfs_gj_ctx_file_util.message_content(validation_dict, error_msg, v_validation_type, v_env)
+    raise ValueError("Dynamo DB Table: {} not exist".format(table_name))
+
+s3_path_list = [v_bucket_name+"~"+v_s3_path]
+s3_valid_flg = lfs_gj_ctx_file_util.s3_path_dtls_valid_n_create(s3_path_list)
+
+if s3_valid_flg is False:
+    error_msg = "S3 bucket name and path not exist,{}-{}".format(v_bucket_name, v_s3_path)
+    lfs_gj_ctx_file_util.message_content(validation_dict, error_msg, v_validation_type, v_env)
+    raise ValueError(error_msg)
+ftp_client = lfs_gj_ctx_file_util.get_sftp_client_conn(v_env)
+citrix_config_items_resp, response_code = lfs_gj_ctx_file_util.get_cetrix_config_items_dynamo(v_config_table_name, v_config_key_prefix)
+print(citrix_config_items_resp)
+print("citrix_config_items_resp length:{},response_code:{}".format(len(citrix_config_items_resp), response_code))
+if len(citrix_config_items_resp) == 0 or response_code != 200:
+    error_msg = "scan_dynamo_config_by_key has fetched Zero configurations and should have one or more records,config_records={}".format(citrix_config_items_resp)
+    lfs_gj_ctx_file_util.message_content(v_validation_type, error_msg, v_validation_type, v_env)
+    raise ValueError(error_msg)
+
+################Get config information from lfs-lh-gtn-src-data-pipeline-config dyanamodb table#######################
+for get_item in citrix_config_items_resp:
+    v_source_location = str(get_item['source_location'])+"/"
+    v_source = str(get_item['source'])
+    v_ingestion_subject = str(get_item['ingestion_subject'])
+
+################Get all files information fetching from sftp server#######################
+sftp_file_path = lfs_gj_ctx_file_util.sftp_integrichain_files_dtls(ftp_client, v_source_location)
+if len(sftp_file_path) == 0:
+    error_msg = "Citrix sftp file list has Either fetched Zero or More than one records,sftp_file_path={}".format(sftp_file_path)
+    lfs_gj_ctx_file_util.message_content(validation_dict, error_msg, v_validation_type, v_env)
+    raise ValueError(error_msg)
+    
+print("sftp_file_path=====>", sftp_file_path)
+for key, value in sftp_file_path.items():
+    v_final_s3_path = ''
+    sftp_file_list = value.split(",")
+    file_size = ftp_client.size(sftp_file_list[0]+sftp_file_list[1])
+    v_file_size = str(file_size)+" bytes"
+    ftp_client.cwd(sftp_file_list[0])
+    v_utc_time = lfs_gj_ctx_file_util.get_sftp_file_timestamp(ftp_client, sftp_file_list[1]) 
+    ###########using utc time format to fetch the udpated files(Delta) in incr #######################
+    current_ts_formatted = str(datetime.utcnow().strftime('%Y%m%d%H%M%S%f'))
+    ftp_client.cwd(sftp_file_list[0])
+    v_logdatetime = str(datetime.today().strftime("%Y-%m-%d-%H:%M:%S"))
+    file_name_arr = str(sftp_file_list[1]).split('.')
+    v_raw_file_name = "{}_{}.{}".format(file_name_arr[0],v_logdatetime,file_name_arr[1])
+    v_get_sftp_file_dt = lfs_gj_ctx_file_util.get_sftp_file_last_dt(v_log_table_name, sftp_file_list[1], sftp_file_list[0], v_ingestion_subject)
+    v_src_create_date = ''
+    v_file_folder_arr = key.split("~")
+    v_file_folder_name = str(v_file_folder_arr[0])
+    v_final_s3_path = "{}{}".format(v_s3_path, v_target_s3_path)
+    v_id_key = "{}-{}-{}".format(v_source, v_ingestion_subject, current_ts_formatted)
+    v_raw_ingest_errors = ''
+    is_raw_ingested = 'No'
+    for sftp_items in v_get_sftp_file_dt:
+        v_src_create_date = sftp_items['src_create_date']
+        
+        ################Prepare log information for insert into lfs-lh-gtn-execution-log dynamodb table#######################
+    log_dynamodb_items = {'id_key': v_id_key, 'raw_ingest_start_time': start_timestamp, 'data_source': v_source, 'glue_ingest_job_id': v_glue_ingest_job_id, 'glue_ingest_job_run_id': v_job_id, 'ingestion_subject': v_ingestion_subject, 'raw_file_name': v_raw_file_name, 'bucket_name': v_bucket_name, 'target_s3_path': v_final_s3_path, 'src_create_date': v_utc_time, 'src_file_name': sftp_file_list[1], 'src_file_path': sftp_file_list[0], 'file_size': v_file_size, 'table_name': v_log_table_name}
+    #v_bucket_name = "lfs-lh-dev-raw-us-east-1-711121657991-1234567"
+    if not v_src_create_date:
+        s3_ingestion_status, v_raw_ingest_errors = lfs_gj_ctx_file_util.s3_write(ftp_client, sftp_file_list[1], v_bucket_name, v_final_s3_path, v_raw_file_name)
+        is_raw_ingested = 'Yes'
+        if s3_ingestion_status is False:
+            is_raw_ingested = 'No'
+            lfs_gj_ctx_file_util.message_content(log_dynamodb_items, v_raw_ingest_errors, v_layer_type, v_env)
+            
+        exec_log_dynamodb_items = lfs_gj_ctx_file_util.prepare_log_info_items(log_dynamodb_items, v_raw_ingest_errors, is_raw_ingested)
+        if s3_ingestion_status:
+            log_error_code, log_error_msg = lfs_gj_ctx_file_util.insert_log_items_dynamo(v_log_table_name, exec_log_dynamodb_items)
+            if log_error_code == 'ValidationException':
+                lfs_gj_ctx_file_util.message_content(log_dynamodb_items, log_error_code, v_layer_type, v_env)
+    else:
+        v_last_modi_timestamp = datetime.strptime(v_src_create_date, '%Y-%m-%d %H:%M:%S')
+        v_file_timestamp = datetime.strptime(v_utc_time, '%Y-%m-%d %H:%M:%S')
+        if v_file_timestamp > v_last_modi_timestamp:
+            s3_ingestion_status, v_raw_ingest_errors = lfs_gj_ctx_file_util.s3_write(ftp_client, sftp_file_list[1], v_bucket_name, v_final_s3_path, v_raw_file_name)
+            is_raw_ingested = 'Yes'
+            if s3_ingestion_status is False:
+                is_raw_ingested = 'No'
+                lfs_gj_ctx_file_util.message_content(log_dynamodb_items, v_raw_ingest_errors, v_layer_type, v_env)
+            exec_log_dynamodb_items = lfs_gj_ctx_file_util.prepare_log_info_items(log_dynamodb_items, v_raw_ingest_errors, is_raw_ingested)
+            if s3_ingestion_status:
+                log_error_code, log_error_msg = lfs_gj_ctx_file_util.insert_log_items_dynamo(v_log_table_name, exec_log_dynamodb_items)
+                if log_error_code == 'ValidationException':
+                    lfs_gj_ctx_file_util.message_content(log_dynamodb_items, log_error_code, v_layer_type, v_env)
+                
+ftp_client.quit()
+############################################### PROCESS LOGGING ACTIVITY ENDS #######################################################

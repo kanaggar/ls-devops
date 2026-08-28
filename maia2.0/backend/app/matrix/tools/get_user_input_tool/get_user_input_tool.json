@@ -1,0 +1,15 @@
+{
+    "name": "GetUserInputTool",
+    "description": "Returns the input string that was entered by the user.",
+    "parameters": {
+      "dynamic_parameters": [
+        {
+            "key": "input_text",
+            "type": "input",
+            "value": "",
+            "name": "Input Description"
+        }
+      ]
+    },
+    "createdBy":"admin"
+  }

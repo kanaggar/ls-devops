@@ -1,0 +1,226 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate ${DataProductName} pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-otr-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-otr-pipeline",
+                  "--app_name": "OTR_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-country-downloads-tunes-googleplay",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-country-downloads-tunes-googleplay": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-otr_country_downloads_itunes_googleplay-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-country-downloads-tunes-googleplay"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-country-downloads-tunes-googleplay": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-otr_country_downloads_itunes_googleplay-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-country-downloads-tunes-googleplay"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-country-downloads-tunes-googleplay": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-otr_country_downloads_itunes_googleplay-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-country-sessions-and-rating",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-country-sessions-and-rating": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-otr_country_sessions_and_rating-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-country-sessions-and-rating"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-country-sessions-and-rating": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-otr_country_sessions_and_rating-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-country-sessions-and-rating"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-country-sessions-and-rating": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-otr_country_sessions_and_rating-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-google-analytics-app-annie-data",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-google-analytics-app-annie-data": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-otr_google_analytics_app_annie_data-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-google-analytics-app-annie-data"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-google-analytics-app-annie-data": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-otr_google_analytics_app_annie_data-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-google-analytics-app-annie-data"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-google-analytics-app-annie-data": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-otr_google_analytics_app_annie_data-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-s3-well-doc-metrics",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-s3-well-doc-metrics": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-s3",
+                        "Arguments": {
+                          "--config_key": "s3-otr_well_doc_metrics-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-s3-well-doc-metrics"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-s3-well-doc-metrics": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "s3-otr_well_doc_metrics-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-s3-well-doc-metrics"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-s3-well-doc-metrics": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "s3-otr_well_doc_metrics-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "lh-${Environment}-${DataProductName}-gj-store-proc-call-s3_otr_dwh_load"
+            },
+            "lh-${Environment}-${DataProductName}-gj-store-proc-call-s3_otr_dwh_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-s3_otr_dwh-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-otr-pipeline",
+                  "--app_name": "ESSBASE_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

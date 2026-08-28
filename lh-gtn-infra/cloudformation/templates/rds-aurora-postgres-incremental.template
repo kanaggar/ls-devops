@@ -1,0 +1,204 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: This template is responsible for the infrastructure needed to deploy incremental changes
+             to the RDS database after the initial deployment.
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  ProjectName:
+    Type: String
+    Description: CodePipeine / Lambda project Name
+    MinLength: 1
+    MaxLength: 255
+    Default: aurora-postgres-incremental
+
+  Repository:
+    Type: String
+    Description: The bitbucket repo to build
+    MinLength: 1
+    MaxLength: 255
+
+  Branch:
+    Type: String
+    Description: The repository branch
+    MinLength: 1
+    MaxLength: 255
+
+  Owner:
+    Type: String
+    Description: The repository owner
+    MinLength: 1
+    MaxLength: 255
+
+  BitBucketConnectionArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeStar BitBucket connection ARN
+    Default: /codestar/bitbucket/nonprod/arn
+
+  PrivateSubnet1Id:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet in the 1st Availability Zone
+    Default: /vpc/subnet/nonprod/private-az1/id
+
+  PrivateSubnet2Id:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet in the 2nd Availability Zone
+    Default: /vpc/subnet/nonprod/private-az2/id
+
+  CodeBuildArtifactBucketName:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket name
+    Default: /s3/codebuild/artifact-bucket/nonprod/name
+
+  CodeBuildArtifactBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket ARN
+    Default: /s3/codebuild/artifact-bucket/nonprod/arn
+
+  AuroraMasterSecretArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ARN of the Aurora Postgres RDS cluster master credentials secret ARN
+    Default: /rds/aurora-postgres/secret/nonprod/master
+
+  GtnAppUserSecretArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM Parameter that stores the gtn_app_user credentials ARN
+    Default: /rds/aurora-postgres/secret/nonprod/gtn_app_user
+
+  AuroraMasterSecretName:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ARN of the Aurora Postgres RDS cluster master credentials secret name
+    Default: /rds/aurora-postgres/secret/name/nonprod/master
+
+  GtnAppUserSecretName:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM Parameter that stores the gtn_app_user credentials name
+    Default: /rds/aurora-postgres/secret/name/nonprod/gtn_app_user
+
+  ClusterSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM Parameter that stores the Aurora Postgres security group id
+    Default: /rds/aurora-postgres/security-group/nonprod/id
+
+  DefaultDeploymentType:
+    Type: String
+    Description: Sets the default deployment type using a Lambda environment variable (used when executed directly outside of codepipeline)
+    Default: DEPLOYMENT
+    AllowedValues:
+      - DEPLOYMENT
+      - REVERSE_DEPLOYMENT
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  LambdaRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-incremental-lambda-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+              - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Path: "/"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaVPCAccessExecutionRole
+      Policies:
+        - PolicyName: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-incremental-lambda-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - codestar-connections:UseConnection
+                Resource: !Ref BitBucketConnectionArn
+              - Effect: Allow
+                Action: secretsmanager:GetSecretValue
+                Resource:
+                - !Ref AuroraMasterSecretArn
+                - !Ref GtnAppUserSecretArn
+              - Effect: Allow
+                Action:
+                  - codepipeline:PutJobSuccessResult
+                  - codepipeline:PutJobFailureResult
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - s3:List*
+                  - s3:Get*
+                  - s3:Describe*
+                Resource:
+                  - !Ref CodeBuildArtifactBucketArn
+                  - !Join ['/', [ !Ref CodeBuildArtifactBucketArn, !Ref DataProductName, 'lambdas/rds-aurora-postgres-incremental.zip' ] ]
+                  - !Join ['/', [ !Ref CodeBuildArtifactBucketArn, !Ref DataProductName, 'rds-initialization-scripts/incremental/*' ] ]
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-incremental-lambda-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  Lambda:
+    Type: AWS::Lambda::Function
+    DependsOn:
+      - LambdaRole
+    Properties:
+      FunctionName: !Sub lh-${Environment}-lambda-${DataProductName}-rds-aurora-postgres-incremental
+      Description: Runs the incremental database update scripts following initial deployment
+      Handler: index.lambda_handler
+      MemorySize: 128
+      Role: !GetAtt LambdaRole.Arn
+      Runtime: python3.11
+      Timeout: 60
+      Code:
+        S3Bucket: !Ref CodeBuildArtifactBucketName
+        S3Key: !Sub ${DataProductName}/lambdas/rds-aurora-postgres-incremental.zip
+      VpcConfig:
+        SecurityGroupIds:
+         - !Ref ClusterSecurityGroupId
+        SubnetIds:
+            - !Ref PrivateSubnet1Id
+            - !Ref PrivateSubnet2Id
+      Environment:
+        Variables:
+          REGION: !Ref AWS::Region
+          ARTIFACT_BUCKET: !Ref CodeBuildArtifactBucketName
+          DATA_PRODUCT_NAME: !Ref DataProductName
+          MASTER_SECRET: !Ref AuroraMasterSecretName
+          GTN_APP_USER_SECRET: !Ref GtnAppUserSecretName
+          DEPLOYMENT_TYPE: !Ref DefaultDeploymentType
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-rds-aurora-postgres-incremental-lambda
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance

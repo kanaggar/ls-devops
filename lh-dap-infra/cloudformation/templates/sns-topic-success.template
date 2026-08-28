@@ -1,0 +1,63 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: SNS Topic used by the Data Analytics Platform and Data Products to send success messages
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  SNSTopicEmail:
+    Type: String
+    Description: The email address assigned to the SNS Topic Subscription
+    Default: GTN-Notifications-App@lifescan.com
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  SuccessTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub lh-${Environment}-sns-topic-success
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-sns-topic-success
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  SuccessSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: !Ref SNSTopicEmail
+      Protocol: email
+      TopicArn: !Ref SuccessTopic
+
+  SuccessTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      PolicyDocument:
+        Statement:
+          - Sid: AllowS3
+            Effect: Allow
+            Principal:
+              Service:
+                - s3.amazonaws.com
+            Action: sns:Publish
+            Resource:
+              - !Ref SuccessTopic
+      Topics:
+        - !Ref SuccessTopic

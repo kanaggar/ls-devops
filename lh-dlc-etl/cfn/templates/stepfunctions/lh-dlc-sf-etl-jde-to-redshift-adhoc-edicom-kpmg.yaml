@@ -1,0 +1,205 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate dlc pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc-edicom-kpmg
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-edicom"
+            },
+            "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-edicom": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_bronze",
+                  "--query_file_name": "jde_edicom_extraxt_query.sql",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_edicom_extraxt_query"
+                }
+              },
+              "Next": "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-edicom"
+            },
+            "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-edicom": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_silver",
+                  "--query_file_name": "jde_edicom_extraxt_query.sql",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_edicom_extraxt_query"
+                }
+              },
+              "Next": "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-edicom"
+            },
+            "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-edicom": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_gold",
+                  "--query_file_name": "jde_edicom_extraxt_query.sql",
+                  "--target_table_name": "rdb.bs_brand_packsize_map_edicom",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_edicom_extraxt_query"
+                }
+              },
+              "Next": "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-edicom"
+            },
+            "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-edicom": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                  "--target_table_name": "dwh.agg_jde_edicom",
+                  "--proc_name": "dwh.agg_jde_edicom_load()",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_edicom_extraxt_query"
+                }
+              },
+              "Next": "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-kpmg"
+            },
+            "lh-bronze-${DataProductName}-gj-jde-data-extraction-adhoc-kpmg": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_bronze",
+                  "--query_file_name": "jde_kpmg_extract_query.sql",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kpmg_extract_query"
+                }
+              },
+              "Next": "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-kpmg"
+            },
+            "lh-silver-${DataProductName}-gj-jde-data-load-adhoc-kpmg": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-jde-data-load-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_silver",
+                  "--query_file_name": "jde_kpmg_extract_query.sql",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kpmg_extract_query"
+                }
+              },
+              "Next": "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-kpmg"
+            },
+            "lh-gold-${DataProductName}-gj-jde-data-load-adhoc-kpmg": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-data-load-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_gold",
+                  "--query_file_name": "jde_kpmg_extract_query.sql",
+                  "--target_table_name": "rdb.stg_jde_tsr_direct_data",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kpmg_extract_query"
+                }
+              },
+              "Next": "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-kpmg"
+            },
+            "lh-gold-${DataProductName}-gj-jde-proc-call-adhoc-kpmg": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc",
+                "Arguments": {
+                  "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                  "--target_table_name": "dwh.fct_us_rtl_jde_direct",
+                  "--proc_name": "dwh.fct_us_rtl_jde_direct_load()",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kpmg_extract_query"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-gold-${DataProductName}-gj-outbound-kpmg",
+                  "States": {
+                    "lh-gold-${DataProductName}-gj-outbound-kpmg": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-edicom-outbound",
+                        "Arguments": {
+                          "--config_key": "lh-kpmg-outbound",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_kpmg_extract_query"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-gold-${DataProductName}-gj-outbound-edicom",
+                  "States": {
+                    "lh-gold-${DataProductName}-gj-outbound-edicom": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-edicom-outbound",
+                        "Arguments": {
+                          "--config_key": "lh-edicom-outbound",
+                          "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY_jde_edicom_extraxt_query"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc",
+                  "--app_name": "JDE_TO_REDSHIFT_ADHOC_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

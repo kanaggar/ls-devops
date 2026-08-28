@@ -1,0 +1,70 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-pppp-override-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-override",
+          "States": {
+            "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-override": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-override",
+                "Arguments": {
+                  "--config_key": "citrix-override-bronze_load"
+                }
+              },
+              "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-override"
+            },
+            "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-override": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-override",
+                "Arguments": {
+                  "--config_key": "citrix-override-silver_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-override"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-override": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-override",
+                "Arguments": {
+                  "--config_key": "citrix-override-gold_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp-symphony-adhoc-override-update"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp-symphony-adhoc-override-update": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp",
+                "Arguments": {
+                  "--config_key": "redshift-sftp_pppp_symphony_adhoc_override_update-proc_call"
+                }
+              },
+              "End": true
+            }
+          }
+        }

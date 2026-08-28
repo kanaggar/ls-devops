@@ -1,0 +1,63 @@
+[
+{
+"Name": {"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db"},
+"Description":"Job to Pull json data from salesforce to s3",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-gj-salesforce-sfdc-to-db.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3",
+"WorkerType": "G.8X",
+"NumberOfWorkers": 2,
+"GlueVersion": "4.0",
+"Timeout": 280,
+"MaxRetries":0,
+"MaxConcurrentRuns":10,
+"DefaultArguments":{
+               "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+               "--enable-continuous-cloudwatch-log":"true",
+               "--ENV":{"Fn::Sub": "${Environment}"},
+               "--enable-glue-datacatalog":"true",
+			   "--config_key":"salesforce-sfdc_order-bronze_load",
+			   "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db"},
+			   "--additional-python-modules":"simple_salesforce",
+			   "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/salesforce_data_ingestion.py"},
+               "--enable-job-insights":"true",
+               "--enable-metrics":"true",
+               "--enable-spark-ui":"true",
+               "--job-bookmark-option":"job-bookmark-disable",
+               "--job-language":"python",
+               "--spark-event-logs-path":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"}
+            },
+"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"salesforce_to_bronze_load"}
+},
+{
+"Name": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db"},
+"Description":"Job to convert json to csv",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-gj-salesforce-sfdc-to-db.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3",
+"WorkerType": "G.8X",
+"NumberOfWorkers": 2,
+"GlueVersion": "4.0",
+"Timeout": 280,
+"MaxRetries":0,
+"MaxConcurrentRuns":10,
+"DefaultArguments":{
+               "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+               "--enable-continuous-cloudwatch-log":"true",
+               "--ENV":{"Fn::Sub": "${Environment}"},
+               "--enable-glue-datacatalog":"true",
+			   "--config_key":"salesforce-sfdc_order-silver_load",
+			   "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db"},
+			   "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/salesforce_sfdc_json_to_csv.py"},
+               "--enable-job-insights":"true",
+               "--enable-metrics":"true",
+               "--enable-spark-ui":"true",
+               "--job-bookmark-option":"job-bookmark-disable",
+               "--job-language":"python",
+               "--spark-event-logs-path":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"}
+            },
+"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"bronze to silver load"}
+}
+]

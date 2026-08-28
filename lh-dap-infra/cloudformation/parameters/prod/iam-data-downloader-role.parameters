@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  }, 
+  {
+    "ParameterKey": "RoleName",
+    "ParameterValue": "LFS_LH_Prod_DataDownloader"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/prod/arn"
+  },
+  {
+    "ParameterKey": "GoldOutboundBucketArn",
+    "ParameterValue": "/s3/gold-layer/outbound/prod/arn"
+  },
+  {
+    "ParameterKey": "BronzeBucketArn",
+    "ParameterValue": "/s3/bronze-layer/datasource/s3/prod/arn"
+  }
+]

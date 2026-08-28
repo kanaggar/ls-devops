@@ -1,0 +1,53 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/lh-gold-dlc-gj-ses-notification.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--sender_email": "Lfs_operate_analytics@lifescan.com",
+                    "--recipient_email": "mdickins@lifescan.com,adoipho2@lifescan.com,Lfs_operate_analytics@lifescan.com"
+                },
+                "Description": "Job to send email notification",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 2
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 1,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-ses-notification"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"
+                },
+                "Timeout": 121,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "SES_NOTIFICATION"
+                }
+            }
+        }
+    }
+}

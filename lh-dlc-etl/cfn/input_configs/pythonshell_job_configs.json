@@ -1,0 +1,1637 @@
+[
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+   "Description":"Job to Proc from sftp to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-gj-citrix-commercial-scorecard-india.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"citrix-commercial_scorecard_india_target-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_bronze_load"}
+   },
+   {
+   "Name": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+   "Description":"Job to Convert from Excel to CSV to Commercial India - Silver layer",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/gj_commercial_india_excel2csv.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"citrix-commercial_scorecard_india_presto_activity-silver_load",
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/commercial_india_excel2csv.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"},
+              "--additional-python-modules": "openpyxl>=3.1.2"
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_bronze_to_silver_load"}
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+   "Description":"Read data from s3 & load into redshift table",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-gj-citrix-commercial-scorecard-india.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+              "--config_key":"citrix-commercial_scorecard_india_target-gold_load",
+              "--additional-python-modules":"psycopg2-binary==2.9.3",
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-commercial-scorecard-india"},
+   "Description":"To Run procedures from Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-gj-store-proc-call-commercial-scorecard-india.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-commercial-scorecard-india"},
+              "--config_key":"redshift-commercial_scorecard_india_in_aggregate-proc_call",
+              "--additional-python-modules":"psycopg2-binary==2.9.3",
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/pg_proc_call_redshift.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gj-success-notification"},
+   "Description":"Job to Notify SUCCESS Email at the Workflow Level",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/common_success_notification.py"},
+   "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-glue-notify-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 11,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":10,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--enable-glue-datacatalog":"false",
+              "--enable-job-insights":"true",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"},
+              "--job_name":{"Fn::Sub":"lh-${Environment}-gj-success-notification"},
+              "--action":"STARTED_SUCCESSFULLY",
+              "--wf_name":{"Fn::Sub":"lh-${Environment}-${DataProductName}-sf-etl-commercial-scorecard-india-pipeline"},
+              "--app_name": "COMMERCIAL_SCORECARD_INDIA_PIPELINE_SUCCESS_NOTIFICATION_START"
+           },
+   "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"wf_level_success_notification"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gj-dw-lh-table-compare"},
+   "Description":"Job to compare datalake and lakehouse table",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/gj_dw_lh_table_compare.py"},
+   "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-outbound-iam-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 25,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":2,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--enable-glue-datacatalog":"false",
+            "--enable-job-insights":"true",
+            "--config_key":"dw_lh_table_compare",
+              "--ENV":{"Fn::Sub": "${Environment}"},
+            "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+            "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/dw_lh_table_compare.py"},
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gj-dw-lh-table-compare"},
+            "--TABLE_TO_COMPARE":"rdb.bs_sfe_india_universe"
+           },
+   "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"dw_lh_table_compare"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gj-dw-lh-table-compare-notification"},
+   "Description":"Job to send the notification for A/B testing Success or Failure",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/gj_dw_lh_table_compare_notification.py"},
+   "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-outbound-iam-rw-role"},
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 25,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":1,
+   "DefaultArguments":{
+              "--enable-glue-datacatalog":"false",
+            "--config_key":"dw_lh_table_compare",
+              "--ENV":{"Fn::Sub": "${Environment}"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gj-dh-lh-table-compare-notification"}
+           },
+   "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"dw_lh_table_compare_notification"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db"},
+   "Description":"Job to Pull json data from salesforce to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-gj-salesforce-sfdc-to-db.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":10,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"salesforce-sfdc_order-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-salesforce-sfdc-to-db"},
+            "--additional-python-modules":"simple_salesforce",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/salesforce_data_ingestion.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"salesforce_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db"},
+   "Description":"Job to convert json data to csv data",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-silver-gj-salesforce-sfdc-to-db.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":10,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"salesforce-sfdc_order-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/salesforce_sfdc_json_to_csv.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"bronze_to_silver_conversion"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db"},
+   "Description":"Job to copy the data from S3 location to Redshift tables",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-dlc-gj-salesforce-sfdc-to-db.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections":[{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":10,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"salesforce-sfdc_order-gold_load",
+            "--additional-python-modules":"psycopg2-binary==2.9.3",
+            "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-salesforce-sfdc-to-db"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"s3_to_redshift"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-salesforce-sfdc-to-db"},
+   "Description":"Job to run the stored procedure",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-dlc-gj-store-proc-call-salesforce-sfdc-to-db.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections":[{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":10,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"redshift-salesforce_sfdc_to_db-proc_call",
+            "--additional-python-modules":"psycopg2-binary==2.9.3",
+            "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-salesforce-sfdc-to-db"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/pg_proc_call_redshift.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"s3_to_redshift"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-id-salesforce-sfdc-to-db"},
+   "Description":"Job to copy S3 file from Bronze to Silver Layer",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-dlc-gj-id-salesforce-sfdc-to-db.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":4,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"salesforce-sfdc_account-silver_load_id",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-id-salesforce-sfdc-to-db"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/copy_s3_file.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"copy_s3_to_silver"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-id-salesforce-sfdc-to-db"},
+   "Description":"Job to pull Id Column Data in CSV format",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-dlc-gj-id-salesforce-sfdc-to-db.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":4,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"salesforce-sfdc_account-bronze_load_id",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-id-salesforce-sfdc-to-db"},
+            "--additional-python-modules":"simple_salesforce",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/salesforce_data_ingestion_id.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"load salesforce to s3"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-mmit"},
+   "Description":"Job to fetch data from sftp to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-sftp-pppp-mmit.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--config_key":"sftp-mmit-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-mmit"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/sftp_mmit_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit"},
+   "Description":"Job to Convert Text file into CSV",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-sftp-pppp-mmit.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-mmit_drugs-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-mmit"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/silver_text2csv.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_silver_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-sftp-pppp-mmit.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-mmit_drugs-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-mmit"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_gold_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-nbrx"},
+   "Description":"Job to fetch gz file from SFTP to S3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-sftp-pppp-symphony-nbrx.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-symphony_nbrx_sob-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-nbrx"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/sftp_symphony_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-nbrx"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-sftp-pppp-symphony-nbrx.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-symphony_nbrx_sob-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-nbrx"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/bronze2silver.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_silver_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-nbrx"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-sftp-pppp-symphony-nbrx.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-symphony_nbrx_sob-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-nbrx"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_gold_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx"},
+   "Description":"Job to fetch gz file from SFTP to S3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--config_key":"sftp-symphony_trx_data-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-sftp-pppp-symphony-trx"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/sftp_symphony_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-sftp-pppp-symphony-trx.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-symphony_trx_planxref_02-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-sftp-pppp-symphony-trx"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/bronze2silver.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_silver_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-sftp-pppp-symphony-trx.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"sftp-symphony_trx_planxref_02-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-sftp-pppp-symphony-trx"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_gold_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-field-target-list"},
+   "Description":"Job to fetch Field Target List file from Citrix to S3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-citrix-pppp-field-target-list.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--config_key":"citrix-field_target_list-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-field-target-list"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/citrix_field_target_list_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-field-target-list"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-pppp-field-target-list.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"citrix-field_target_list-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-field-target-list"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/bronze2silver.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_silver_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-field-target-list"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-citrix-pppp-field-target-list.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"citrix-field_target_list-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-field-target-list"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_gold_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-override"},
+   "Description":"Job to fetch Override file from Citrix to S3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-citrix-pppp-override.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--config_key":"citrix-override-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-pppp-override"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/override_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-override"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-pppp-override.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"citrix-override-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-pppp-override"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/bronze2silver.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_silver_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-override"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-citrix-pppp-override.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"citrix-override-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-pppp-override"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_gold_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-formulary-override-outbound"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-formulary-override-outbound.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--config_key":"lh-formulary_override-citrix-outbound",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-formulary-override-outbound"},
+              "--additional-python-modules":"openpyxl==3.1.2,psycopg2-binary==2.9.3",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"redshift_to_citrix_load"}
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp"},
+   "Description":"To Run procedures from Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-gj-store-proc-call-sftp-pppp.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sftp-pppp"},
+              "--config_key":"redshift-sftp_pppp_symphony_nbrx_data_backup-proc_call",
+              "--additional-python-modules":"psycopg2-binary==2.9.3",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/pg_proc_call_redshift.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping"},
+   "Description":"To Run procedures from Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-gj-store-proc-call-ping.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":12,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-ping"},
+              "--config_key":"redshift-ping_1-proc_call",
+              "--additional-python-modules":"psycopg2-binary==2.9.3",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/pg_proc_call_redshift.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada"},
+   "Description":"Job to fetch data from citrix to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-citrix-sfe-canada.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--config_key":"citrix-sfe_canada_lifescan_geography_lancet_goals-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe-canada"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/citrix_sfe_canada_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-sfe-canada.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--config_key":"citrix-sfe_canada_lifescan_geography_lancet_goals-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe-canada"},
+              "--additional-python-modules":"pyxlsb, xlrd ",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/UtilityConstants_canada.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/CommonUtilities_canada.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/citrix_sfe_canada_silver.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_silver_load"}
+   },
+  {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india_temp_dummy"},
+   "Description":"Job to Proc from sftp to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-gj-citrix-commercial-scorecard-india.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--config_key":"citrix-commercial_scorecard_india_target-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+         "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-citrix-sfe-canada.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--config_key":"citrix-sfe_canada_lifescan_geography_lancet_goals-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe-canada"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load_v2.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_gold_load"}
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada"},
+   "Description":"To Run procedures from Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix-sfe-canada"},
+              "--config_key":"redshift-citrix_sfe_canada_stage_load-proc_call",
+              "--additional-python-modules":"psycopg2-binary==2.9.3",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/pg_proc_call_redshift.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile"},
+   "Description":"Job to fetch data from citrix to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-citrix-latestfile.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":15,
+   "DefaultArguments":{
+              "--config_key":"citrix-sfe_usa_sales-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/citrix_latestfile_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_bronze_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-bronze2silver.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--config_key":"s3-essbase_entity_hierarchy-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-bronze2silver"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/bronze2silver.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"bronze_to_silver_load"}
+   },
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj"},
+   "Description":"Job to Load data into Amazon Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--config_key":"s3-essbase_entity_hierarchy-gold_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj"},
+              "--additional-python-modules":"paramiko==2.9.3",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load_v2.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"s3_to_redshift"}
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call"},
+   "Description":"To Run procedures from Redshift",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-store-proc-call.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-store-proc-call"},
+              "--config_key":"redshift-citrix_sfe_canada_stage_load-proc_call",
+              "--additional-python-modules":"psycopg2-binary==2.9.3",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/pg_proc_call_redshift.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+
+   {
+"Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-sftp-latestfiles"},
+"Description":"Job to copy file from SFTP to S3",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-dlc-gj-sftp-latestfiles.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"sftp-lfs_rr_independent_demand-bronze_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-sftp-latestfiles"},
+           "--additional-python-modules": "paramiko==2.8.0",
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/sftp_latestfiles_bronze.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"SFTP TO S3"}
+},
+   {
+   "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile"},
+   "Description":"Job to fetch data from citrix to s3",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-citrix-latestfile.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":6,
+   "DefaultArguments":{
+              "--config_key":"citrix-sfe_canada_gt_call_day_target-bronze_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile"},
+              "--additional-python-modules":"paramiko==2.8.0",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/citrix_latestfile_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_bronze_load"}
+   },
+   {
+      "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-main-task-excel2csv"},
+      "Description":"Job to Convert from Excel to CSV to Commercial India - Silver layer",
+      "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-main-task-excel2csv"},
+      "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+      "Connections":[],
+      "PythonVersion": "3.9",
+      "MaxCapacity": 1,
+      "GlueVersion": "3.0",
+      "Timeout": 121,
+      "MaxRetries":0,
+      "MaxConcurrentRuns":36,
+      "DefaultArguments":{
+                 "--config_key":"citrix-task_main_dmn_prod_map-silver_load",
+                 "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-main-task-excel2csv"},
+                 "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/main_task_excel2csv_helper.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+                 "--job-language":"python",
+                 "--ENV":{"Fn::Sub": "${Environment}"}
+              },
+              "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_silver_load"}
+   },
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-lfsj-outbound"},
+   "Description":"job to create outbound csv file",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-lfsj-outbound.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":18,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-lfsj-outbound"},
+              "--config_key":"lh-lfsj_vw_fact_jp_sell_in_header_key-outbound_export",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/redshift_to_s3_load.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+
+   {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-njt-lfsj-project"},
+   "Description":"job to load data into staging tables",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-njt-lfsj-project.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":1,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-njt-lfsj-project"},
+              "--config_key":"lfsj-jp_sell_out_njt-gold_load",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/s3_to_redshift_njt_load.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+   {
+"Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-lfsj-project"},
+"Description":"Job to copy S3 file from Source to Silver Layer",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-dlc-gj-lfsj-project.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"lfsj-jp_head_distributor_grouping-silver_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-lfsj-project"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/copy_s3_file.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"copy_s3_to_silver"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-lfsj-project"},
+"Description":"Job to copy S3 file from Source to Bronze Layer",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-dlc-gj-lfsj-project.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"lfsj-jp_head_distributor_grouping-bronze_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-lfsj-project"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/copy_s3_file.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"copy_s3_to_bronze"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-lfsj-project"},
+"Description":"Job to copy the data from S3 location to Redshift tables",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-dlc-gj-lfsj-project.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+"Connections":[{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"lfsj-jp_head_distributor_grouping-gold_load",
+		   "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+		   "--additional-python-modules":"psycopg2-binary==2.9.3",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-lfsj-project"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"s3_to_redshift"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv"},
+"Description":"Job to copy S3 file from bronze to Silver Layer",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-dlc-gj-s3-copy-csv.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"lfsj-jp_head_distributor_grouping-silver_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-s3-copy-csv"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/copy_s3_file.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"copy_s3_to_silver"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-china-gt-final"},
+"Description":"Job to convert excel to multiple csv files",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-dlc-gj-china-gt-final.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"lfsj-jp_head_distributor_grouping-bronze_load",
+           "--src_config_key":"citrix-china_final_gt_main_src-bronze_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-china-gt-final"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"xlsx_to_csv_split"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv"},
+"Description":"Job to copy S3 file from bronze to Silver Layer",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-dlc-gj-excel2csv.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"lfsj-jp_head_distributor_grouping-silver_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-excel2csv"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/excel2csv.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"excel2csv"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market"},
+"Description":"Job to convert xlsx into csv",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-dlc-gj-distributor-market.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":10,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"citrix-distributor_market_inventory_destroy_files-silver_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-distributor-market"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/excel2csv_loop.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"xlsx2csv"}
+},
+  {
+"Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr-emea-scorecard"},
+"Description":"Job to copy file from inbound to bronze",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-dlc-gj-s3-otr-emea-scorecard.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":18,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"s3-otr_emea_scorecard_row-bronze_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-s3-otr-emea-scorecard"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/copy_s3_file.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"INBOUND TO BRONZE"}
+},
+  {
+"Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-otr-emea-scorecard"},
+"Description":"Job to convert transform raw data",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-dlc-gj-otr-emea-scorecard.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":10,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"s3-otr_emea_scorecard_fr-silver_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-otr-emea-scorecard"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"transformrawdata"}
+},
+  {
+"Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-otr-emea-scorecard-outbound"},
+"Description":"Job to push the file to the outbound location",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-dlc-gj-otr-emea-scorecard-outbound.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-outbound-iam-rw-role"},
+"Connections":[{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":10,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"s3-otr_emea_scorecard_outbound",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-otr-emea-scorecard-outbound"},
+		   "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"outboundfile"}
+},
+{
+"Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-loop"},
+"Description":"Job to load the data into base table",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-dlc-gj-loop.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"},
+"Connections":[{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":10,
+"DefaultArguments":{
+           "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--config_key":"citrix-distributor_market_inventory_destroy_files-gold_load",
+           "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-loop"},
+		   "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+		   "--additional-python-modules":"psycopg2-binary==2.9.3",
+           "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/s3_to_redshift_load_loop.py"},
+           "--job-language":"python",
+           "--ENV":{"Fn::Sub": "${Environment}"}
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"s3_to_redshift"}
+},
+
+   {
+      "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-symtosfdc-outbound"},
+      "Description":"job to create outbound csv file",
+      "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-symtosfdc-outbound.py"},
+      "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+      "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+      "PythonVersion": "3.9",
+      "MaxCapacity": 0.0625,
+      "GlueVersion": "3.0",
+      "Timeout": 500,
+      "MaxRetries":0,
+      "MaxConcurrentRuns":36,
+      "DefaultArguments":{
+                 "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+                 "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-symtosfdc-outbound"},
+                 "--config_key":"symphony_to_salesforce-outbound_export",
+                 "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+                 "--enable-job-insights":"false",
+                 "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/redshift_to_s3_load.py"},
+                 "--job-language":"python",
+                 "--ENV":{"Fn::Sub": "${Environment}"}
+              }
+      },
+      {
+         "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-symtosfdc-update"},
+         "Description":"job to upload the csv file to salesforce",
+         "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-symtosfdc-update.py"},
+         "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+         "PythonVersion": "3.9",
+         "MaxCapacity": 1,
+         "GlueVersion": "3.0",
+         "Timeout": 500,
+         "MaxRetries":0,
+         "MaxConcurrentRuns":36,
+         "DefaultArguments":{
+                    "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+                    "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-symtosfdc-update"},
+                    "--config_key":"symphony_to_salesforce-outbound_data_upload",
+                    "--additional-python-modules":"simple_salesforce",
+                    "--enable-job-insights":"false",
+                    "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/salesforce_data_upload.py"},
+                    "--job-language":"python",
+                    "--ENV":{"Fn::Sub": "${Environment}"}
+                 }
+         },
+   {
+      "Name":{
+      "Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash"
+   },
+   "Description":"Job to Convert from Excel to CSV  and skip rows to US Cash - Silver layer",
+   "ScriptLocation":{
+      "Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash.py"
+   },
+   "Role":{
+      "Fn::Sub":"arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"
+   },
+   "Connections":[
+
+   ],
+   "PythonVersion":"3.9",
+   "MaxCapacity":1,
+   "GlueVersion":"3.0",
+   "Timeout":121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":36,
+   "DefaultArguments":{
+      "--config_key":"citrix-us_cash_pull_units-silver_load",
+      "--JOB_NAME":{
+         "Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash"
+      },
+      "--extra-py-files":{
+         "Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/us_cash.py"
+      },
+      "--job-language":"python",
+      "--ENV":{
+         "Fn::Sub":"${Environment}"
+      },
+      "--additional-python-modules":"openpyxl>=3.1.2, python-calamine, pandas>=2, , fsspec>=2022.11.0"
+   },
+   "Tags":{
+      "ENV":{
+         "Fn::Sub":"${Environment}"
+      },
+      "JOB_TYPE":"citrix_bronze_to_silver_load"}
+   },
+   {
+      "Name":{
+         "Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-us-cash"
+      },
+      "Description":"Job to Move from Silver  US Cash - Gold layer",
+      "ScriptLocation":{
+         "Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-citrix-commercial-us-cash.py"
+      },
+      "Role":{
+         "Fn::Sub":"arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"
+      },
+      "Connections":[
+
+      ],
+      "PythonVersion":"3.9",
+      "MaxCapacity":1,
+      "GlueVersion":"3.0",
+      "Timeout":121,
+      "MaxRetries":0,
+      "MaxConcurrentRuns":36,
+      "DefaultArguments":{
+         "--config_key":"citrix-us_cash_mpg-gold_load",
+         "--JOB_NAME":{
+            "Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-us-cash"
+         },
+         "--extra-py-files":{
+            "Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/us_cash.py"
+         },
+         "--job-language":"python",
+         "--ENV":{
+            "Fn::Sub":"${Environment}"
+         },
+         "--additional-python-modules":"openpyxl==3.1.2,psycopg2-binary==2.9.3"
+      },
+      "Tags":{
+         "ENV":{
+            "Fn::Sub":"${Environment}"
+         },
+         "JOB_TYPE":"citrix_silver_to_gold_load"
+      }
+},
+  {
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-cheatsheet-outbound"},
+   "Description": "To prepare cheatsheet from redshift data",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-cheatsheet-outbound.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":1,
+   "DefaultArguments":{
+		   "--TempDir": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+           "--JOB_NAME": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-cheatsheet-outbound"},
+           "--config_key": "redshift-gvd_cheatsheet-outbound",
+           "--additional-python-modules": "psycopg2-binary==2.9.3,openpyxl>=3.1.2",
+           "--SSM_PARAMETER_NAME": {"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+           "--enable-job-insights": "false",
+           "--extra-py-files": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/gvd_cheatsheet_redshift_to_outbound_load.py"},
+           "--job-language": "python",
+           "--ENV": {"Fn::Sub": "${Environment}"}
+       },
+	   "Tags":{"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"gold_redshift_to_outbound"}
+
+   },
+   {
+      "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-gvd3"},
+      "Description":"Job to fetch data from sftp to s3",
+      "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-gvd3.py"},
+      "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+      "Connections":[],
+      "PythonVersion": "3.9",
+      "MaxCapacity": 1,
+      "GlueVersion": "3.0",
+      "Timeout": 121,
+      "MaxRetries":0,
+      "MaxConcurrentRuns":6,
+      "DefaultArguments":{
+                 "--config_key":"sftp-gvd-module3-hmr_pt_bronze_load",
+                 "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-gvd3"},
+                 "--additional-python-modules":"paramiko==2.8.0",
+                 "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/gvd3_iqvia_hmr_bronze.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+                 "--job-language":"python",
+                 "--ENV":{"Fn::Sub": "${Environment}"}
+              },
+              "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"sftp_to_bronze_load"}
+      },
+      {
+         "Name": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-gvd3"},
+         "Description": "Job to move from bronze to silver",
+         "ScriptLocation": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-gvd3.py"},
+         "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+         "Connections": [],
+         "PythonVersion": "3.9",
+         "MaxCapacity": 1,
+         "GlueVersion": "3.0",
+         "Timeout": 121,
+         "MaxRetries": 0,
+         "MaxConcurrentRuns": 36,
+         "DefaultArguments": {
+           "--config_key": "sftp-gvd-module3-IQVIA_data_ims-silver_load",
+           "--JOB_NAME": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-gvd3"},
+           "--extra-py-files": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/silver_gvd3.py"},
+           "--job-language": "python",
+           "--ENV": {"Fn::Sub": "${Environment}"},
+           "--additional-python-modules": "paramiko==2.8.0"
+         },
+         "Tags": {
+           "ENV": {"Fn::Sub": "${Environment}"},
+           "JOB_TYPE": "citrix_and_sftp_bronze_to_silver_load"
+         }
+       },
+       {
+         "Name": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-bgm-quarterly"},
+         "Description": "Job to fetch data from Bronze Bucket to Silver Bucket",
+         "ScriptLocation": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-bgm-quarterly.py"},
+         "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+         "Connections": [],
+         "PythonVersion": "3.9",
+         "MaxCapacity": 1,
+         "GlueVersion": "3.0",
+         "Timeout": 121,
+         "MaxRetries": 0,
+         "MaxConcurrentRuns": 1,
+         "DefaultArguments": {
+           "--config_key": "citrix-bgm_quarterly-silver_load",
+           "--JOB_NAME": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-bgm-quarterly"},
+           "--extra-py-files": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/bgm_quarterly_excel2csv.py"},
+           "--job-language": "python",
+           "--ENV": {"Fn::Sub": "${Environment}"},
+           "--additional-python-modules": "openpyxl>=3.1.2,xlsxwriter>=3.0.2"
+         },
+         "Tags": {
+           "ENV": {"Fn::Sub": "${Environment}"},
+           "JOB_TYPE": "bronze_to_silver_load"
+         }
+       },
+  {
+   "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-citrix-cgm-cheatsheet"},
+   "Description":"Job to fetch data from Bronze Bucket to Silver Bucket",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-citrix-cgm-cheatsheet.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+   "Connections":[],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 1,
+   "GlueVersion": "3.0",
+   "Timeout": 121,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":8,
+   "DefaultArguments":{
+              "--config_key":"citrix-cgm_cheatsheet_non_us-silver_load",
+              "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-silver-${DataProductName}-gj-citrix-cgm-cheatsheet"},
+              "--additional-python-modules":"openpyxl>=3.1.2,xlsxwriter>=3.0.2",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           },
+           "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"citrix_to_silver_load"}
+   },
+{
+   "Name": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-cgm-cheatsheet-outbound"},
+   "Description":"job to create outbound cgm report",
+   "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-${DataProductName}-gj-cgm-cheatsheet-outbound.py"},
+   "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+   "Connections": [{"Fn::Sub":"lh-${Environment}-gdc-dwh-redshift"}],
+   "PythonVersion": "3.9",
+   "MaxCapacity": 0.0625,
+   "GlueVersion": "3.0",
+   "Timeout": 500,
+   "MaxRetries":0,
+   "MaxConcurrentRuns":2,
+   "DefaultArguments":{
+              "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+              "--JOB_NAME": {"Fn::Sub":"lh-${Environment}-gold-${DataProductName}-gj-cgm-cheatsheet-outbound"},
+			  "--additional-python-modules":"psycopg2-binary==2.9.3,openpyxl>=3.1.2",
+              "--config_key":"redshift-cgm_cheatsheet-outbound",
+              "--SSM_PARAMETER_NAME":{"Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"},
+              "--enable-job-insights":"false",
+              "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+              "--job-language":"python",
+              "--ENV":{"Fn::Sub": "${Environment}"}
+           }
+   },
+       {
+         "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report"},
+         "Description":"Job to fetch data from inbound to s3 bronze",
+         "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-${DataProductName}-gj-s3-otr_api_report.py"},
+         "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+         "Connections":[],
+         "PythonVersion": "3.9",
+         "MaxCapacity": 1,
+         "GlueVersion": "3.0",
+         "Timeout": 121,
+         "MaxRetries":0,
+         "MaxConcurrentRuns":6,
+         "DefaultArguments":{
+                    "--config_key":"s3-otr_api_report-fr-bronze_load",
+                    "--JOB_NAME":{"Fn::Sub":"lh-${Environment}-bronze-${DataProductName}-gj-s3-otr_api_report"},
+                    "--additional-python-modules":"paramiko==2.8.0",
+                    "--extra-py-files":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/copy_s3_file.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"},
+                    "--job-language":"python",
+                    "--ENV":{"Fn::Sub": "${Environment}"}
+                 },
+                 "Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"s3_inbound_to_bronze_load"}
+         },
+       {
+         "Name": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report"},
+         "Description": "Job to fetch data from Bronze Bucket to Silver Bucket",
+         "ScriptLocation": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-s3-otr_api_report.py"},
+         "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+         "Connections": [],
+         "PythonVersion": "3.9",
+         "MaxCapacity": 1,
+         "GlueVersion": "3.0",
+         "Timeout": 121,
+         "MaxRetries": 0,
+         "MaxConcurrentRuns": 1,
+         "DefaultArguments": {
+           "--config_key": "s3-otr_api_report-fr-silver_load",
+           "--JOB_NAME": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-s3-otr_api_report"},
+           "--extra-py-files": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/silver_otr_csv2csv.py"},
+           "--job-language": "python",
+           "--ENV": {"Fn::Sub": "${Environment}"}
+           
+         },
+         "Tags": {
+           "ENV": {"Fn::Sub": "${Environment}"},
+           "JOB_TYPE": "bronze_to_silver_load"
+         }
+       },
+  {
+"Name":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-ses-notification"},
+"Description":"Job to send email notification",
+"ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/lh-gold-dlc-gj-ses-notification.py"},
+"Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"},
+"Connections":[],
+"PythonVersion": "3.9",
+"MaxCapacity": 1,
+"GlueVersion": "3.0",
+"Timeout": 121,
+"MaxRetries":0,
+"MaxConcurrentRuns":2,
+"DefaultArguments":{
+           "--sender_email":"Lfs_operate_analytics@lifescan.com",
+           "--recipient_email":"mdickins@lifescan.com,adoipho2@lifescan.com,Lfs_operate_analytics@lifescan.com"
+        },
+		"Tags" : {"ENV":{"Fn::Sub":"${Environment}"},"JOB_TYPE":"SES_NOTIFICATION"}
+
+},
+       {
+         "Name": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv_scar_manual"},
+         "Description": "Job to fetch data from Bronze Bucket to Silver Bucket",
+         "ScriptLocation": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-${DataProductName}-gj-excel2csv_scar_manual.py"},
+         "Role": {"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+         "Connections": [],
+         "PythonVersion": "3.9",
+         "MaxCapacity": 1,
+         "GlueVersion": "3.0",
+         "Timeout": 121,
+         "MaxRetries": 0,
+         "MaxConcurrentRuns": 1,
+         "DefaultArguments": {
+           "--config_key": "citrix-scar_manual_dbo_EDI_CustMap-silver_load",
+           "--JOB_NAME": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv_scar_manual"},
+           "--extra-py-files": {"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/excel2csv_scar_manual.py"},
+           "--job-language": "python",
+           "--ENV": {"Fn::Sub": "${Environment}"}
+           
+         },
+         "Tags": {
+           "ENV": {"Fn::Sub": "${Environment}"},
+           "JOB_TYPE": "bronze_to_silver_load"
+         }
+       }
+
+   ]

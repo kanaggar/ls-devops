@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "SilverGABucketNameParameterName",
+    "ParameterValue": "/s3/silver-layer/GA/preprod/name"
+  },
+  {
+    "ParameterKey": "SilverGABucketArnParameterName",
+    "ParameterValue": "/s3/silver-layer/GA/preprod/arn"
+  }
+]

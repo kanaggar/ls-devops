@@ -1,0 +1,43 @@
+#!/bin/bash
+
+set -eu
+
+
+APPLICATIONS=("frontend" "backend/app/maia" "backend/app/matrix")
+PKG_DIR="Compressed"
+
+WORKING_DIR=$(pwd)
+
+# list git latest changes
+CHANGES=$(git diff --dirstat=files,0 HEAD~1 | sed 's/^[ 0-9. ]\+% //g')
+
+echo "Creating application package"
+
+# create compress directory
+mkdir -p $PKG_DIR
+
+# package an application
+for DIR in $CHANGES; do
+  for APP in ${APPLICATIONS[@]}; do
+    if [[ $DIR =~ $APP ]]; then
+      PKG_NAME=${APP/\/app\//-}
+      PKG_FILE="$PKG_NAME.zip"
+      PKG_TEMPLATE=${APP%%/*}
+
+      if [ ! -f $PKG_FILE ]; then
+        # copy buildspec to app directory
+        cp $WORKING_DIR/maia-devops/templates/buildspec/$PKG_TEMPLATE.yml $APP/buildspec.yml
+
+        cd $APP
+
+        # create file with commit (short)
+        echo "${BITBUCKET_COMMIT::7}" > COMMIT_HASH_SHORT
+
+        # compress app directory
+        zip -rq $WORKING_DIR/$PKG_DIR/$PKG_FILE .
+        
+        cd -
+      fi    
+    fi    
+  done
+done

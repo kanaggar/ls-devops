@@ -1,0 +1,78 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: IAM Role assumed by team leads to perform administrative tasks
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  OktaSamlIdpArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The SAML IdP ARN
+    Default: /iam/saml/okta/nonprod/arn
+
+  RoleName:
+    Type: String
+    Description: The name of the team lead admin role
+    Default: LFS_LH_NonProd_TeamLead
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  AdminRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref OktaSamlIdpArn
+            Action:
+            - sts:AssumeRoleWithSAML
+            Condition:
+              StringEquals:
+                "SAML:aud": "https://signin.aws.amazon.com/saml"
+      Description: Team lead administrator access
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AdministratorAccess
+      RoleName: !Ref RoleName
+      Policies:
+        - PolicyName: GetAndPassRole
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - iam:GetRole
+                - iam:PassRole
+                Resource: !Sub "arn:aws:iam::${AWS::AccountId}:role/*"
+      Tags:
+        - Key: Name
+          Value: !Ref RoleName
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  RoleName:
+    Description: The admin role name
+    Value: !Ref AdminRole
+
+  RoleArn:
+    Description: The admin role ARN
+    Value: !GetAtt AdminRole.Arn

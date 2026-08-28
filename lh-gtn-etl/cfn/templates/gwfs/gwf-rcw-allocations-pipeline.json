@@ -1,0 +1,99 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow Example",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+	   "MyGlueWorkflowRCWA":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-rcw-allocations-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            },
+            "Tags" : {"ENV":"dev"}
+         }
+      },
+	   "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-rcw_allocations_pipeline_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(40 12 * * ? *)",
+			"StartOnCreation": true,
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRCWA"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-rcw-allocations-pipeline-success-notification-start"}
+               }
+            ]
+         }
+      },
+	   "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-start_rcw_pipeline_scheduled"},
+            "Type": "CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-rcw-allocations-pipeline-success-notification-start"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRCWA"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-rcw-allocations-master-upsert"}
+               }
+            ]
+         }
+      },
+	   "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-rcw_allocations_pipeline_notification_end"},
+            "Type": "CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-rcw-allocations-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowRCWA"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-rcw-allocations-pipeline-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

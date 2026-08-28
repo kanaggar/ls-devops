@@ -1,0 +1,127 @@
+AWSTemplateFormatVersion: "2010-09-09"
+
+Parameters: {
+        DataProductName: {
+            Type: "String",
+            Description: "This is a sample parameter for Data Product Name",
+            Default: "dlc"
+        },
+        Environment: {
+            Type: "String",
+            Description: "This is a sample parameter",
+            Default: "nonprod"
+        }
+}
+Resources:
+  # Lambda function with inline code
+  
+  MyLambdaFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "jde-redshift-${DataProductName}-gwf-starter-lambda"
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-lambda-rw-role"
+      Handler: "index.lambda_handler"
+      Timeout: 120
+      Runtime: "python3.12"  # Replace with your desired runtime environment
+      Environment:
+        Variables:
+          Jde_DataProductName: !Sub "${DataProductName}"
+          Jde_Environment:  !Sub "${Environment}"
+      Code:
+        ZipFile: |
+                import sys
+                import os
+                import json
+                import boto3
+                from datetime import datetime, timezone
+                import time
+                from boto3.dynamodb.conditions import Key, Attr
+                
+                
+                def to_time(time_str):
+                    return datetime.strptime(time_str, "%H:%M:%S").time()
+                
+                
+                def lambda_handler(event, context):
+                    c = datetime.now()
+                    print(f"Starting lambda execution at : {c}")
+                    print(f"timezone: {datetime.now().astimezone().tzinfo}")
+                    
+                    current_time = to_time(c.strftime('%H:%M:%S'))
+                    glue_client = boto3.client('glue')
+                    dynamodb = boto3.resource('dynamodb')
+                    config_key = None
+                    env = os.environ['Jde_Environment']
+                    table = dynamodb.Table(f"lh-{env}-ddb-data-pipeline-config")
+                    fe = Key('ID-Key').eq("Jde_redshift_config")
+                    try:
+                        response = table.scan(FilterExpression=fe, ProjectionExpression='job_schedule')
+                        print("response: ",response)
+                    except Exception as e:
+                        raise e
+                    item = response['Items']
+                    job_schedule = item[0]['job_schedule']
+                    
+                    schedules = json.loads(job_schedule)
+                    for sch in schedules:
+                        if to_time(sch["lower_bound"]) <= current_time < to_time(sch["upper_bound"]):
+                            config_key = sch["name"]
+                
+                    print(f"config_name : {config_key}")
+                    if config_key is None:
+                        print("No workflow scheduled at the moment")
+                        return {
+                            'statusCode': 200,
+                            'body': json.dumps("No workflow scheduled at the moment")
+                        }
+                
+                    common_gwf = None
+                    try:
+                        dpn = os.environ['Jde_DataProductName']
+                        common_gwf = f"lh-{env}-{dpn}-gwf-etl-jde-redshift-pipeline"
+                        print(f"executing :{common_gwf}")
+                        response = glue_client.start_workflow_run(Name=common_gwf)
+                        updateRun = glue_client.put_workflow_run_properties(Name=common_gwf, RunId=response['RunId'], RunProperties={'config_name': config_key})
+                    except Exception as e:
+                        print(f"Error while invoking workflow: {e}")
+                
+                    return {
+                        'statusCode': 200,
+                        'body': json.dumps(f'Started workflow {common_gwf} for config {config_key} successfully!')
+                    }
+
+   
+                
+  MyLambdaLogGroup:
+    Type: 'AWS::Logs::LogGroup'
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/jde-redshift-${DataProductName}-gwf-starter-lambda"
+      RetentionInDays: 14
+      
+  
+  
+  MyEventRule:
+    Type: 'AWS::Events::Rule'
+    Properties:
+      Description: 'run lambda to kick-off jde to redshift workflow'
+      EventBusName: default
+      ScheduleExpression: cron(0/6 * ? * * *)
+      Name: !Sub "jde_redshift_${DataProductName}_lambda_scheduler_rule"
+      State: 'ENABLED'
+      Targets:
+        - Arn: !GetAtt MyLambdaFunction.Arn
+          Id: 'MyLambdaFunctionTarget'
+          
+  LambdaInvokePermission:
+    Type: 'AWS::Lambda::Permission'
+    Properties:
+      FunctionName: !Ref MyLambdaFunction
+      Action: 'lambda:InvokeFunction'
+      Principal: 'events.amazonaws.com'
+      SourceArn: !GetAtt MyEventRule.Arn
+      
+              
+Outputs:
+  LambdaFunctionARN:
+    Description: 'ARN of the Lambda function'
+    Value: !GetAtt MyLambdaFunction.Arn

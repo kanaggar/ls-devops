@@ -1,0 +1,423 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-sfe-usa-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-usa-pipeline",
+                  "--app_name": "SFE_USA_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_sales",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_sales": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_sales-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_sales"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_sales": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_sales-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_sales"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_sales": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_sales-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_telesales_calls",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_telesales_calls": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_telesales_calls-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_telesales_calls"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_telesales_calls": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_telesales_calls-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_telesales_calls"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_telesales_calls": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_telesales_calls-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_non_target_list",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_non_target_list": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_non_target_list-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_non_target_list"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_non_target_list": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_non_target_list-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_non_target_list"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_non_target_list": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_non_target_list-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_bgm_terr_goals",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_bgm_terr_goals": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_bgm_terr_goals-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_bgm_terr_goals"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_bgm_terr_goals": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_bgm_terr_goals-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_bgm_terr_goals"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_bgm_terr_goals": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_bgm_terr_goals-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_lifescan_veeva",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_lifescan_veeva": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_lifescan_veeva-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_lifescan_veeva"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_lifescan_veeva": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_lifescan_veeva-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_lifescan_veeva"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_lifescan_veeva": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_lifescan_veeva-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_sample",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_sample": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_sample-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_sample"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_sample": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_sample-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_sample"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_sample": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_sample-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_proposed_payer_alignment",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_proposed_payer_alignment": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_proposed_payer_alignment-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_proposed_payer_alignment"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_proposed_payer_alignment": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_proposed_payer_alignment-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_proposed_payer_alignment"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_proposed_payer_alignment": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_proposed_payer_alignment-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_cgm_reader",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-sfe_usa_cgm_reader": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_cgm_reader-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_cgm_reader"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-sfe_usa_cgm_reader": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_cgm_reader-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_cgm_reader"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-sfe_usa_cgm_reader": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-sfe_usa_cgm_reader-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_stage_load"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_stage_load": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-citrix_sfe_usa_stage_load-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_fact_dimension"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_fact_dimension": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-citrix_sfe_usa_fact_dimension-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_aggregate"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_aggregate": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-citrix_sfe_usa_aggregate-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_reporting"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_reporting": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-citrix_sfe_usa_reporting-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_truncate"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_sfe_usa_truncate": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-citrix_sfe_usa_truncate-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-usa-pipeline",
+                  "--app_name": "SFE_USA_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }
+        

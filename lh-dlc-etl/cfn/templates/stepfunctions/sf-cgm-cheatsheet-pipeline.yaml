@@ -1,0 +1,151 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Name"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-cgm-cheatsheet-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "WORKFLOW STARTED SUCCESSFULLY",
+              "States": {
+                "WORKFLOW STARTED SUCCESSFULLY": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-cgm-cheatsheet-pipeline",
+                      "--app_name": "CGM_CHEATSHEET_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "cgm_cheatsheet-bronze_load",
+                      "States": {
+                        "cgm_cheatsheet-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-cgm_cheatsheet-bronze_load"
+                            }
+                          },
+                          "Next": "cgm_cheatsheet-silver_load"
+                        },
+                        "cgm_cheatsheet-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-citrix-cgm-cheatsheet",
+                            "Arguments": {
+                              "--config_key": "citrix-cgm_cheatsheet-silver_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "cgm_cheatsheet_non_us-bronze_load",
+                      "States": {
+                        "cgm_cheatsheet_non_us-bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-citrix-latestfile",
+                            "Arguments": {
+                              "--config_key": "citrix-cgm_cheatsheet_non_us-bronze_load"
+                            }
+                          },
+                          "Next": "cgm_cheatsheet_non_us-silver_load"
+                        },
+                        "cgm_cheatsheet_non_us-silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-citrix-cgm-cheatsheet",
+                            "Arguments": {
+                              "--config_key": "citrix-cgm_cheatsheet_non_us-silver_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "cgm_cheatsheet-gold_load"
+                },
+                "cgm_cheatsheet-gold_load": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-loop",
+                    "Arguments": {
+                      "--config_key": "citrix-cgm_cheatsheet-gold_load"
+                    }
+                  },
+                  "Next": "cgm_cheatsheet-proc_call"
+                },
+                "cgm_cheatsheet-proc_call": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-store-proc-call",
+                    "Arguments": {
+                      "--config_key": "redshift-citrix-cgm_cheatsheet-proc_call"
+                    }
+                  },
+                  "Next": "cgm_cheatsheet-outbound"
+                },
+                "cgm_cheatsheet-outbound": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-cgm-cheatsheet-outbound",
+                    "Arguments": {
+                      "--config_key": "redshift-cgm_cheatsheet-outbound"
+                    }
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-cgm-cheatsheet-pipeline",
+                      "--app_name": "CGM_CHEATSHEET_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

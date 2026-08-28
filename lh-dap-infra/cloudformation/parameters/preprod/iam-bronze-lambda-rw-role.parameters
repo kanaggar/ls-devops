@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "LambdaReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/bronze-layer/lambda-rw-role/preprod/name"
+  },
+  {
+    "ParameterKey": "LambdaReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/bronze-layer/lambda-rw-role/preprod/arn"
+  },
+  {
+    "ParameterKey": "BronzeJdeBucketArn",
+    "ParameterValue": "/s3/bronze-layer/datasource/jde/preprod/arn"
+  }
+]

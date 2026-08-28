@@ -1,0 +1,169 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Redshift cluster for Data Lake Consolidation
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  GoldLayerReadWriteRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the role name
+    Default: /iam/gold-layer/glue-rw-role/nonprod/name
+
+  GoldLayerReadWriteRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the role ARN
+    Default: /iam/gold-layer/glue-rw-role/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  GoldLayerReadWriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-gold-iam-glue-rw-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to redshift
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: AWSGlueServicePolicyCustom
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+            - Effect: Allow
+              Action:
+              - glue:*
+              - iam:ListRolePolicies
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - cloudwatch:PutMetricData
+              Resource: "*"
+            - Effect: Allow
+              Action:
+              - secretsmanager:GetSecretValue
+              Resource:
+              - arn:aws:secretsmanager:*:*:secret:lh-*-sm-redshift-etl-user*
+              - arn:aws:secretsmanager:*:*:secret:lh-*-sm-aurora-postgress-gtn_app_user*
+            - Effect: Allow
+              Action:
+              - s3:GetBucketLocation
+              - s3:ListBucket
+              - s3:ListAllMyBuckets
+              - s3:GetBucketAcl
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+              Resource:
+              - arn:aws:s3:::lh*gj-script*
+              - arn:aws:s3:::lh*gj-script*/*
+              - arn:aws:s3:::lh*silver*
+              - arn:aws:s3:::lh*silver*/*
+              - arn:aws:s3:::lh*temp*
+              - arn:aws:s3:::lh*temp*/*
+            - Effect: Allow
+              Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              Resource:
+              - arn:aws:logs:*:*:/aws-glue/*
+            - Effect: Allow
+              Action:
+              - dynamodb:BatchGet*
+              - dynamodb:DescribeStream
+              - dynamodb:DescribeTable
+              - dynamodb:Get*
+              - dynamodb:List*
+              - dynamodb:Query
+              - dynamodb:Scan
+              - dynamodb:BatchWrite
+              - dynamodb:Delete*
+              - dynamodb:Update*
+              - dynamodb:PutItem
+              - dynamodb:DescribeReservedCapacity
+              - dynamodb:DescribeLimits
+              - dynamodb:DescribeTimeToLive
+              Resource:
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-data-pipeline-config
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-execution-log
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-gtn-data-pipeline-config
+              - arn:aws:dynamodb:*:*:table/lh-*-ddb-gtn-execution-log
+            - Effect: Allow
+              Action:
+              - sns:ListTopics
+              Resource:
+              - arn:aws:sns:*
+            - Effect: Allow
+              Action:
+              - sns:Publish
+              Resource:
+              - arn:aws:sns:*:*:lh-*-sns-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-topic-success
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-success
+            - Effect: Allow
+              Action:
+              - ssm:GetParameters
+              - ssm:GetParameter
+              Resource:
+              - !Sub arn:aws:ssm:*:*:parameter/redshift/${Environment}/*
+              - !Sub arn:aws:ssm:*:*:parameter/rds/${Environment}/*
+
+  GoldLayerReadWriteRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer read/write role name
+      Name: !Ref GoldLayerReadWriteRoleNameParameterName
+      Value: !Sub lh-${Environment}-gold-glue-rw-role
+      Tags:
+        Name: !Ref GoldLayerReadWriteRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  GoldLayerReadWriteRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer read/write role ARN
+      Name: !Ref GoldLayerReadWriteRoleArnParameterName
+      Value: !GetAtt GoldLayerReadWriteRole.Arn
+      Tags:
+        Name: !Ref GoldLayerReadWriteRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Gold layer glue read/write role name
+    Value: !GetAtt GoldLayerReadWriteRole.Arn
+
+  RoleName:
+    Description: Gold layer glue read/write role ARN
+    Value: !Ref GoldLayerReadWriteRole

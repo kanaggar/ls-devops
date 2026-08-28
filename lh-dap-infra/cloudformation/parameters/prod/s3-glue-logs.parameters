@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "GlueLogsBucketNameParameterName",
+    "ParameterValue": "/s3/glue/logs/prod/name"
+  },
+  {
+    "ParameterKey": "GlueLogsBucketArnParameterName",
+    "ParameterValue": "/s3/glue/logs/prod/arn"
+  }
+]

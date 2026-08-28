@@ -1,0 +1,98 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket that stores portal scraping raw data files
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  Layer:
+    Type: String
+    Description: "The name of the data lake layer (ex: bronze, silver, gold)"
+    Default: bronze
+    AllowedValues:
+    - bronze
+    - silver
+    - gold
+
+  DataSourceProvider:
+    Type: String
+    Description: The name of the third party vendor
+    Default: jde
+
+  DataSourceProviderNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the data source bucket name
+    Default: /s3/bronze-layer/datasource/jde/nonprod/name
+
+  DataSourceProviderArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the data source bucket ARN
+    Default: /s3/bronze-layer/datasource/jde/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  DataSourceProviderBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-${Layer}-${DataSourceProvider}-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${Layer}-${DataSourceProvider}-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  DataSourceProviderNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: !Sub Stores the S3 ${Layer} layer ${DataSourceProvider} data source bucket name
+      Name: !Ref DataSourceProviderNameParameterName
+      Value: !Ref DataSourceProviderBucket
+      Tags:
+        Name: !Ref DataSourceProviderNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DataSourceProviderArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: !Sub Stores the S3 ${Layer} layer ${DataSourceProvider} data source bucket ARN
+      Name: !Ref DataSourceProviderArnParameterName
+      Value: !GetAtt DataSourceProviderBucket.Arn
+      Tags:
+        Name: !Ref DataSourceProviderArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  DataSourceProviderBucket:
+    Description: The name of the S3 data source bucket name
+    Value: !Ref DataSourceProviderBucket
+
+  DataSourceProviderBucketArn:
+    Description: The name of the S3data source bucket ARN
+    Value: !GetAtt DataSourceProviderBucket.Arn

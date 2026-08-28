@@ -1,0 +1,30 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "WorkspaceCidr1",
+    "ParameterValue": "10.24.40.0/25"
+  },
+  {
+    "ParameterKey": "WorkspaceCidr2",
+    "ParameterValue": "10.24.40.128/25"
+  },
+  {
+    "ParameterKey": "RouteTableId1",
+    "ParameterValue": "/vpc/subnet/preprod/route-table/database-az1/id"
+  },
+  {
+    "ParameterKey": "RouteTableId2",
+    "ParameterValue": "/vpc/subnet/preprod/route-table/database-az2/id"
+  },
+  {
+    "ParameterKey": "WorkspacesVpcPeeringConnectionId",
+    "ParameterValue": "/vpc/peering-connection/preprod/workspaces/id"
+  }
+]

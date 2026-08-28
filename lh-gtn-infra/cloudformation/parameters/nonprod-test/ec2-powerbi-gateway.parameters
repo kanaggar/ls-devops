@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "DatabaseEndpoint",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/endpoint"
+  },
+  {
+    "ParameterKey": "PrivateSubnetId",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az1/id"
+  }
+]

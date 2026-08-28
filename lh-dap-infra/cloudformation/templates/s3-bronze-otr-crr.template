@@ -1,0 +1,75 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: S3 bucket for OTR cross-region replication
+Transform: AWS::LanguageExtensions
+Parameters:
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: preprod
+  Layer:
+    Type: String
+    Description: Datalake layer
+    Default: bronze
+    AllowedValues:
+      - bronze
+      - silver
+      - gold
+  SrcLocation:
+    Type: CommaDelimitedList
+    Description: List of source locations
+    Default: to
+Mappings:
+  PrincipalMap:
+    to:
+      SrcS3CrrPrincipal: arn:aws:iam::935242223005:role/service-role/s3crr_role_for_tokyo-prod-lfs-dw
+      SrcS3ReplicatePrincipal: arn:aws:iam::935242223005:role/service-role/s3replicate_role_for_tokyo-prod-lfs-dw
+    pr:
+      SrcS3CrrPrincipal: arn:aws:iam::205150650727:role/s3crr_role_for_paris-prod-lfs-dw
+      SrcS3ReplicatePrincipal: arn:aws:iam::205150650727:role/s3replicate_role_for_paris-prod-lfs-dw
+    nv:
+      SrcS3CrrPrincipal: arn:aws:iam::935242223005:role/s3crr_role_for_virginia-prod-lfs-dw
+      SrcS3ReplicatePrincipal: arn:aws:iam::935242223005:role/s3replicate_role_for_virginia-prod-lfs-dw
+    st:
+      SrcS3CrrPrincipal: arn:aws:iam::205150650727:role/s3crr_role_for_stockholm-prod-lfs-dw
+      SrcS3ReplicatePrincipal: arn:aws:iam::205150650727:role/s3replicate_role_for_stockholm-prod-lfs-dw
+    fr:
+      SrcS3CrrPrincipal: arn:aws:iam::935242223005:role/s3crr_role_for_frankfurt-prod-lfs-dw
+      SrcS3ReplicatePrincipal: arn:aws:iam::935242223005:role/s3replicate_role_for_frankfurt-prod-lfs-dw
+Resources:
+  'Fn::ForEach::DestBuckets':
+    - Location
+    - !Ref SrcLocation
+    - 'DestBucket${Location}':
+        Type: AWS::S3::Bucket
+        Properties:
+          BucketName: !Sub lh-${Environment}-${Layer}-otr${Location}-${AWS::Region}-${AWS::AccountId}
+          VersioningConfiguration:
+            Status: Enabled
+  'Fn::ForEach::DestBucketPolicies':
+    - Location
+    - !Ref SrcLocation
+    - 'DestBucketPolicy${Location}':
+        Type: AWS::S3::BucketPolicy
+        Properties:
+          Bucket: !Ref 
+            'Fn::Sub': 'DestBucket${Location}'
+          PolicyDocument:
+            Version: 2012-10-17
+            Statement:
+              - Effect: Allow
+                Principal:
+                  AWS:
+                    - !FindInMap [PrincipalMap, !Ref Location, SrcS3CrrPrincipal]
+                    - !FindInMap [PrincipalMap, !Ref Location, SrcS3ReplicatePrincipal]
+                Action:
+                  - s3:GetBucketVersioning
+                  - s3:PutBucketVersioning
+                  - s3:ReplicateObject
+                  - s3:ReplicateDelete
+                  - s3:ObjectOwnerOverrideToBucketOwner
+                Resource:
+                  - !GetAtt [!Sub 'DestBucket${Location}', Arn]
+                  - !Join
+                    - ''
+                    - - !GetAtt [!Sub 'DestBucket${Location}', Arn]
+                      - /*

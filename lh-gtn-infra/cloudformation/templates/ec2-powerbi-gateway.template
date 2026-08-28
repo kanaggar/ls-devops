@@ -1,0 +1,185 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: EC2 Instance that runs the PowerBI On-Premise Gateway
+
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  InstanceType:
+    Type: String
+    Description: The EC2 Instance Type for the PowerBI EC2 Instance
+    Default: t3.2xlarge
+
+  DsnConnectionName:
+    Type: String
+    Description: The name of the System ODBC connection name
+    Default: gtn-db
+
+  DatabaseEndpoint:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The RDS Aurora Postgres cluster endpoint address
+    Default: /rds/aurora-postgres/nonprod/endpoint
+
+  ImageId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The Amazon Machine Image (AMI) for the PowerBI EC2 Instance
+    Default: /aws/service/ami-windows-latest/TPM-Windows_Server-2022-English-Full-Base
+
+  PrivateSubnetId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet ID to assign the EC2 instance
+    Default: /vpc/subnet/nonprod/private-az1/id
+
+
+Resources:
+
+  InstanceKeyPair:
+    Type: AWS::EC2::KeyPair
+    Properties:
+      KeyName: !Sub lh-${Environment}-${DataProductName}-powerbi-gateway
+
+  Ec2Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      IamInstanceProfile: !Ref InstanceProfile
+      ImageId: !Ref ImageId
+      KeyName: !Ref InstanceKeyPair
+      InstanceType: !Ref InstanceType
+      SubnetId: !Ref PrivateSubnetId
+      BlockDeviceMappings:
+      - DeviceName: "/dev/sda1"
+        Ebs:
+          VolumeType: "io1"
+          Iops: "200"
+          DeleteOnTermination: "false"
+          VolumeSize: "30"
+      - DeviceName: "/dev/sdk"
+        NoDevice: {}
+      UserData:
+        Fn::Base64: !Sub |
+            <powershell>
+            $dsnConnectionName = "${DsnConnectionName}"
+
+            $dbHost = "${DatabaseEndpoint}"
+            $dbName = "lfs_gtn_db"
+
+            $postgresDriverUrl = "https://ftp.postgresql.org/pub/odbc/versions/msi/psqlodbc_15_00_0000-x64.zip"
+
+            $npgsqlFilename = "Npgsql-4.0.10.msi"
+            $npgsqlDriverUrl = "https://github.com/npgsql/npgsql/releases/download/v4.0.10/$npgsqlFilename"
+
+            $onPremiseDataGatewayFilename = "GatewayInstall.exe"
+            $onPremiseDataGatewayUrl = "https://go.microsoft.com/fwlink/?LinkId=2116849&clcid=0x409"
+
+
+            ## Install Postgres Drivers
+            Write-Host "Installing PostgreSQL ODBC drivers..." -ForegroundColor Cyan
+
+            Write-Host "Downloading..."
+            $zipPath = "$($env:USERPROFILE)\psqlodbc_15_00_0000-x64.zip"
+            $zipOut = "$($env:USERPROFILE)\psqlodbc"
+            (New-Object Net.WebClient).DownloadFile("$postgresDriverUrl", $zipPath)
+
+            Write-Host "Unpacking..."
+            Expand-Archive $zipPath -DestinationPath $zipOut
+            del $zipPath
+
+            Write-Host "Installing..."
+            $msiPath = "$zipOut\psqlodbc_x64.msi"
+            cmd /c start /wait msiexec /i $msiPath /q
+
+            Remove-Item $zipOut -Recurse -Force
+            Write-Host "PostgreSQL ODBC drivers installed" -ForegroundColor Green
+
+
+
+            ## Install System DSN
+            Write-Host "Installing ODBC System DSN..." -ForegroundColor Cyan
+            Add-OdbcDsn -Name "$dsnConnectionName" -DriverName "PostgreSQL ANSI" -DsnType "System" -Platform "64-bit" -SetPropertyValue @("Server=$dbHost", "Database=$dbName")
+            Write-Host "ODBC System DSN installed" -ForegroundColor Green
+
+
+
+            ## Install Npgsql
+            Write-Host "Installing Npgsql driver..." -ForegroundColor Cyan
+            Write-Host "Downloading..."
+            $msiPath = "$($env:USERPROFILE)\$npgsqlFilename"
+            (New-Object Net.WebClient).DownloadFile("$postgresDriverUrl", $msiPath)
+
+            Write-Host "Installing..."
+            cmd /c start /wait msiexec /i $msiPath /q
+
+            Write-Host "Npgsql driver installed" -ForegroundColor Green
+            </powershell>
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-powerbi-gateway
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: mwitzel@lifescan.com
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  InstanceProfile:
+      Type: AWS::IAM::InstanceProfile
+      Properties:
+        Path: /
+        Roles:
+          - !Ref InstanceRole
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Action: sts:AssumeRole
+            Principal:
+              Service:
+                - ec2.amazonaws.com
+      Policies:
+        - PolicyName: !Sub lh-${Environment}-${DataProductName}-powerbi-gateway-policy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - ec2:*
+                Resource: "*"
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-${DataProductName}-powerbi-gateway-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: mwitzel@lifescan.com
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  InstanceId:
+    Description: The ID of the EC2 instance
+    Value: !Ref Ec2Instance
+
+  KeyPairId:
+    Description: The ID of the EC2 KeyPair used to access the instance
+    Value: !GetAtt InstanceKeyPair.KeyPairId

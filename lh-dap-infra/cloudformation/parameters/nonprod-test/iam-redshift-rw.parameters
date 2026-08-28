@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "RedshiftReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/silver-layer/redshift-rw-role/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "RedshiftReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/silver-layer/redshift-rw-role/nonprod-test/arn"
+  }
+]

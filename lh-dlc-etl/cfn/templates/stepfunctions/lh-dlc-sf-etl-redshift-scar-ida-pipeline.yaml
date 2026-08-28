@@ -1,0 +1,259 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow SCAR IDA table load and outbound pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunctionPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-scar_ida_loads-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: 
+        !Sub |
+          {
+            "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-scar_ida_loads",
+            "States": {
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-scar_ida_loads": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-scar_ida_loads-proc_call"
+                    }
+                },
+                "Next": "Parallel"
+                },
+                "Parallel": {
+                "Type": "Parallel",
+                "End": true,
+                "Branches": [
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-ItemMaster",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-ItemMaster": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_ItemMaster-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-ItemMaster"
+                        },
+                        "lh-${Environment}-s3-citrix-export-ItemMaster": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_ItemMaster-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-ItemBranch",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-ItemBranch": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_ItemBranch-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-ItemBranch"
+                        },
+                        "lh-${Environment}-s3-citrix-export-ItemBranch": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_ItemBranch-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-LotMaster",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-LotMaster": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_LotMaster-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-LotMaster"
+                        },
+                        "lh-${Environment}-s3-citrix-export-LotMaster": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_LotMaster-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-ReceiptRoutingLedger",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-ReceiptRoutingLedger": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_ReceiptRoutingLedger-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-ReceiptRoutingLedger"
+                        },
+                        "lh-${Environment}-s3-citrix-export-ReceiptRoutingLedger": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_ReceiptRoutingLedger-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-TAB_ExplodedWOIssued",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-TAB_ExplodedWOIssued": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_TAB_ExplodedWOIssued-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-TAB_ExplodedWOIssued"
+                        },
+                        "lh-${Environment}-s3-citrix-export-TAB_ExplodedWOIssued": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_TAB_ExplodedWOIssued-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-WO_HNQs",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-WO_HNQs": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_WO_HNQs-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-WO_HNQs"
+                        },
+                        "lh-${Environment}-s3-citrix-export-WO_HNQs": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_WO_HNQs-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-WorkOrderMaster",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-WorkOrderMaster": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_WorkOrderMaster-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-WorkOrderMaster"
+                        },
+                        "lh-${Environment}-s3-citrix-export-WorkOrderMaster": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_WorkOrderMaster-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-redshift-s3-export-WorkOrderPartsList",
+                    "States": {
+                        "lh-${Environment}-redshift-s3-export-WorkOrderPartsList": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-redshift-s3-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_WorkOrderPartsList-outbound_export"
+                            }
+                        },
+                        "Next": "lh-${Environment}-s3-citrix-export-WorkOrderPartsList"
+                        },
+                        "lh-${Environment}-s3-citrix-export-WorkOrderPartsList": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-s3-citrix-export",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_WorkOrderPartsList-outbound_export"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    }
+                ]
+                }
+            }
+          }

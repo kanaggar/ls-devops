@@ -1,0 +1,26 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "PeerVpcId",
+    "ParameterValue": "vpc-08ad0790969865d9f"
+  },
+  {
+    "ParameterKey": "PeerOwnerId",
+    "ParameterValue": "975040356347"
+  },
+  {
+    "ParameterKey": "RouteTableId1",
+    "ParameterValue": "/vpc/subnet/nonprod-test/route-table/database-az1/id"
+  },
+  {
+    "ParameterKey": "RouteTableId2",
+    "ParameterValue": "/vpc/subnet/nonprod-test/route-table/database-az2/id"
+  },
+  {
+    "ParameterKey": "TableauVpcPeeringConnectionId",
+    "ParameterValue": "pcx-05f37c32e3a83500e"
+  }
+]

@@ -1,0 +1,87 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Application Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "glueetl": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "glueetl",
+                    "PythonVersion": "3",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/process/lfs-gj-pro-ctx-file-paymentpackage.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--enable-continuous-cloudwatch-log": "true",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--enable-metrics": "true",
+                    "--enable-spark-ui": "true",
+                    "--job-bookmark-option": "job-bookmark-disable",
+                    "--job-language": "python",
+                    "--spark-event-logs-path": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"
+                    },
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/lfs_gj_ctx_file_util.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/sftp_citrix_common.py"
+                    },
+                    "--additional-python-modules": "openpyxl>=3.1.2,xlrd>=2.0.1,XlsxWriter==3.1.0",
+                    "--config_key_id": "citrix_bd_rep_1002,citrix_bd_rep_1001,citrix_bd_rep_1003,citrix_bd_rep_1004",
+                    "--id_key_prefix": "citrix_payment_package",
+                    "--job_name": {
+                        "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-ctx-file-paymentpackage"
+                    },
+                    "--log_table": {
+                        "Fn::Sub": "lh-${Environment}-ddb-gtn-execution-log"
+                    },
+                    "--process_bkt_key": "payment_package/",
+                    "--process_bucket_name": {
+                        "Fn::Sub": "lh-${Environment}-silver-citrix-${AWS::Region}-${AWS::AccountId}"
+                    },
+                    "--src_pipeline_config_table": {
+                        "Fn::Sub": "lh-${Environment}-ddb-gtn-data-pipeline-config"
+                    }
+                },
+                "Description": "Data copy from raw to process layer",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "4.0",
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-ctx-file-paymentpackage"
+                },
+                "NumberOfWorkers": 2,
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"
+                },
+                "Timeout": 280,
+                "WorkerType": "G.1X",
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "raw_to_process_load"
+                }
+            }
+        }
+    }
+}

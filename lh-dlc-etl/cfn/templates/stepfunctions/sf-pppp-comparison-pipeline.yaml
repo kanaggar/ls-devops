@@ -1,0 +1,410 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (PPPP)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Nam"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-pppp-comparison-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "State Machine is used for tables comparison (PPPP)",
+              "StartAt": "redshift_stg_mmit_ndc_bridge",
+              "States": {
+                "redshift_stg_mmit_ndc_bridge": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_ndc_bridge"
+                    }
+                  },
+                  "Next": "redshift_terr_region_usa"
+                },
+                "redshift_terr_region_usa": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.terr_region_usa"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_period_param"
+                },
+                "redshift_stg_mmit_period_param": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_period_param"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_mm_pp_national_average"
+                },
+                "redshift_stg_symphony_mm_pp_national_average": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_mm_pp_national_average"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_restrictions"
+                },
+                "redshift_stg_mmit_restrictions": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_restrictions"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_drugs"
+                },
+                "redshift_stg_mmit_drugs": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_drugs"
+                    }
+                  },
+                  "Next": "redshift_stg_payor_pullthrough_nbrx"
+                },
+                "redshift_stg_payor_pullthrough_nbrx": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payor_pullthrough_nbrx"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_states"
+                },
+                "redshift_stg_mmit_states": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_states"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_statuses"
+                },
+                "redshift_stg_mmit_statuses": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_statuses"
+                    }
+                  },
+                  "Next": "redshift_field_target_list"
+                },
+                "redshift_field_target_list": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.field_target_list"
+                    }
+                  },
+                  "Next": "redshift_npi_to_territory_and_target"
+                },
+                "redshift_npi_to_territory_and_target": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.npi_to_territory_and_target"
+                    }
+                  },
+                  "Next": "redshift_stg_payer_form_override_back"
+                },
+                "redshift_stg_payer_form_override_back": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payer_form_override_back"
+                    }
+                  },
+                  "Next": "redshift_mmit_file_processed_log"
+                },
+                "redshift_mmit_file_processed_log": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.mmit_file_processed_log"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_mm_pp_hcp_totmktnewrx_qtr"
+                },
+                "redshift_stg_symphony_mm_pp_hcp_totmktnewrx_qtr": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_mm_pp_hcp_totmktnewrx_qtr"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_colsubset"
+                },
+                "redshift_stg_mmit_colsubset": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_colsubset"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_mm_pp_demo"
+                },
+                "redshift_stg_symphony_mm_pp_demo": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_mm_pp_demo"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_mm_pp_planxref"
+                },
+                "redshift_stg_symphony_mm_pp_planxref": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_mm_pp_planxref"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_formulary_definitions"
+                },
+                "redshift_stg_mmit_formulary_definitions": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_formulary_definitions"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_mm_pp_product"
+                },
+                "redshift_stg_symphony_mm_pp_product": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_mm_pp_product"
+                    }
+                  },
+                  "Next": "redshift_stg_payor_pullthrough_monthly_nbrx"
+                },
+                "redshift_stg_payor_pullthrough_monthly_nbrx": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payor_pullthrough_monthly_nbrx"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_sha_bridge"
+                },
+                "redshift_stg_mmit_sha_bridge": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_sha_bridge"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_ww_rbd3_prescr_demo_a6156"
+                },
+                "redshift_stg_symphony_ww_rbd3_prescr_demo_a6156": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_ww_rbd3_prescr_demo_a6156"
+                    }
+                  },
+                  "Next": "redshift_stg_payor_pullthrough_tableau"
+                },
+                "redshift_stg_payor_pullthrough_tableau": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payor_pullthrough_tableau"
+                    }
+                  },
+                  "Next": "redshift_stg_payor_pullthrough_monthly"
+                },
+                "redshift_stg_payor_pullthrough_monthly": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payor_pullthrough_monthly"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_plandetails"
+                },
+                "redshift_stg_mmit_plandetails": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_plandetails"
+                    }
+                  },
+                  "Next": "redshift_stg_payer_form_override"
+                },
+                "redshift_stg_payer_form_override": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payer_form_override"
+                    }
+                  },
+                  "Next": "redshift_stg_npi_territories"
+                },
+                "redshift_stg_npi_territories": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_npi_territories"
+                    }
+                  },
+                  "Next": "redshift_stg_payer_form_override_output"
+                },
+                "redshift_stg_payer_form_override_output": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payer_form_override_output"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_ww_rbd3_data_a6156"
+                },
+                "redshift_stg_symphony_ww_rbd3_data_a6156": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_ww_rbd3_data_a6156"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_mm_pp_data"
+                },
+                "redshift_stg_symphony_mm_pp_data": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_mm_pp_data"
+                    }
+                  },
+                  "Next": "redshift_stg_symphony_ww_rbd3_product_a6156"
+                },
+                "redshift_stg_symphony_ww_rbd3_product_a6156": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_symphony_ww_rbd3_product_a6156"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_consolidated"
+                },
+                "redshift_stg_mmit_consolidated": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_consolidated"
+                    }
+                  },
+                  "Next": "redshift_stg_mmit_oneperiod_colsubset"
+                },
+                "redshift_stg_mmit_oneperiod_colsubset": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_mmit_oneperiod_colsubset"
+                    }
+                  },
+                  "Next": "redshift_stg_payor_pullthrough_nohcp_monthly"
+                },
+                "redshift_stg_payor_pullthrough_nohcp_monthly": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare",
+                    "Arguments": {
+                      "--TABLE_TO_COMPARE": "rdb.stg_payor_pullthrough_nohcp_monthly"
+                    }
+                  },
+                  "Next": "workflow status notification"
+                },
+                "workflow status notification": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-dw-lh-table-compare-notification"
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

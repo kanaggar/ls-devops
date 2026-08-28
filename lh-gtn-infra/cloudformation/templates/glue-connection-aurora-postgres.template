@@ -1,0 +1,93 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: AWS Glue connection for the GtN Aurora Postgres RDS database
+
+Parameters:
+
+  SecretName:
+    Type: String
+    Description: The name of the AWS Secret to configure for this connection
+
+  JdbcConnectionName:
+    Type: String
+    Description: The AWS Glue JDBC connection name
+
+  AuroraDatabasePort:
+    Type: String
+    Description: The Aurora Postgres database port
+    Default: 5432
+
+  AuroraDatabaseName:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The RDS Postgres database name
+    Default: /rds/aurora-postgres/nonprod/dbname
+
+  AuroraDatabaseEndpoint:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The RDS Postgres database endpoint
+    Default: /rds/aurora-postgres/nonprod/endpoint
+
+  PrivateSubnetId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet ID to assign the EC2 instance
+    Default: /vpc/subnet/nonprod/private-az1/id
+
+  AuroraClusterSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The security gruoup ID assigned to AWS Glue jobs
+    Default: /rds/aurora-postgres/security-group/nonprod/id
+
+  GlueSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The security gruoup ID assigned to AWS Glue jobs
+    Default: /glue/security-group/nonprod/id
+
+
+Resources:
+
+  AuroraPostgresConnection:
+    Type: AWS::Glue::Connection
+    Properties:
+      CatalogId: !Ref AWS::AccountId
+      ConnectionInput:
+        Name: !Ref JdbcConnectionName
+        ConnectionType: "JDBC"
+        ConnectionProperties:
+          JDBC_CONNECTION_URL: !Join
+            - ''
+            - - 'jdbc:postgresql://'
+              - !Ref AuroraDatabaseEndpoint
+              - ':'
+              - !Ref AuroraDatabasePort
+              - '/'
+              - !Ref AuroraDatabaseName
+          SECRET_ID: !Ref SecretName
+        PhysicalConnectionRequirements:
+          SecurityGroupIdList:
+          - !Ref AuroraClusterSecurityGroupId
+          - !Ref GlueSecurityGroupId
+          SubnetId:
+            !Ref PrivateSubnetId
+
+  AuroraGlueInboundRule:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow inbound connections from AWS Glue jobs
+      IpProtocol: tcp
+      FromPort: !Ref AuroraDatabasePort
+      ToPort: !Ref AuroraDatabasePort
+      SourceSecurityGroupId: !Ref GlueSecurityGroupId
+      GroupId: !Ref AuroraClusterSecurityGroupId
+
+
+Outputs:
+
+  JdbcConnectionUrl:
+    Value: !Join
+            - ''
+            - - 'jdbc:postgresql://'
+              - !Ref AuroraDatabaseEndpoint
+              - ':'
+              - !Ref AuroraDatabasePort
+              - '/'
+              - !Ref AuroraDatabaseName

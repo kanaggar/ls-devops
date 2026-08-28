@@ -1,0 +1,46 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-lfsj-project-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "Step Function to access Child Step Function",
+              "StartAt": "lh-${Environment}-dlc-sf-etl-lfsj-project",
+              "States": {
+                "lh-${Environment}-dlc-sf-etl-lfsj-project": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::states:startExecution.sync:2",
+                  "Parameters": {
+                    "StateMachineArn": "arn:aws:states:us-east-1:${AWS::AccountId}:stateMachine:lh-${Environment}-dlc-sf-etl-lfsj-project",
+                    "Input.$": "$"
+                  },
+                  "Next": "lh-${Environment}-dlc-sf-etl-outbound-lfsj-project"
+                },
+                "lh-${Environment}-dlc-sf-etl-outbound-lfsj-project": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::states:startExecution.sync:2",
+                  "Parameters": {
+                    "StateMachineArn": "arn:aws:states:us-east-1:${AWS::AccountId}:stateMachine:lh-${Environment}-dlc-sf-etl-outbound-lfsj-project",
+                    "Input.$": "$"
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

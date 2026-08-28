@@ -1,0 +1,177 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"WF to E2E flow the mail order rebates data into GtN",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+	   "MailOrderRebatesGlueWorkflow":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-mail-order-rebates-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	   "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-mail_order_rebates_pipeline_notification_start"},
+            "Type": "ON_DEMAND",
+			"WorkflowName": {
+				"Ref": "MailOrderRebatesGlueWorkflow"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-mail-order-rebates-pipeline-success-notification-start"}
+               }
+            ]
+         }
+      },
+	   "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name":{"Fn::Sub": "lh-${Environment}-${DataProductName}-start_mail_order_rebates_pipeline_scheduled"},
+            "Type": "CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-mail-order-rebates-pipeline-success-notification-start"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MailOrderRebatesGlueWorkflow"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-mail-order-rebates"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_raw_mail_order_rebates_fetch_gj_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-mail-order-rebates"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MailOrderRebatesGlueWorkflow"
+			},
+            "Actions":[
+               {
+                  "JobName": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-mail-order-rebates"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger2"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_mail_order_rebates_processing_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-mail-order-rebates"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MailOrderRebatesGlueWorkflow"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-mail-order-rebates"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger3"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_mail_order_rebate_details_rds_upsert"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-mail-order-rebates"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MailOrderRebatesGlueWorkflow"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-mail-order-rebate-details-upsert"}
+               }
+            ]
+         }
+      },
+      "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_rds_details_load_mail_order_rebates_completion"},
+            "Type":"CONDITIONAL",
+            "StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-mail-order-rebate-details-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MailOrderRebatesGlueWorkflow"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-mail-order-rebates-pipeline-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

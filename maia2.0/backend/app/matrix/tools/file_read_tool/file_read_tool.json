@@ -1,0 +1,15 @@
+{
+  "name": "FileReadTool",
+  "description": "A tool that can be used to read a file's content.",
+  "parameters": {
+    "dynamic_parameters": [
+      {
+        "key": "file_path",
+        "type": "upload",
+        "value": "",
+        "name": "Invoice"
+      }
+    ]
+  },
+  "createdBy": "admin"
+}

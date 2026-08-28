@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "silver"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "s3"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/silver-layer/datasource/s3/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/silver-layer/datasource/s3/nonprod-test/arn"
+  }
+]

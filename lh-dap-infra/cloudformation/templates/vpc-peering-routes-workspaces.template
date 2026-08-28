@@ -1,0 +1,96 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: VPC Peering connection routes
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the source VPC side of the peering connection
+    Default: /vpc/nonprod/id
+
+  RouteTableId1:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the destination VPC side of the peering connection
+    Default: /vpc/subnet/nonprod/route-table/database-az1/id
+
+  RouteTableId2:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the destination VPC side of the peering connection
+    Default: /vpc/subnet/nonprod/route-table/database-az2/id
+
+  WorkspacesVpcPeeringConnectionId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the Workspaces VPC peering connection.
+    Default: /vpc/peering-connection/nonprod/workspaces/id
+
+  WorkspaceCidr1:
+    Type: String
+    Description: The CIDR space of the Workspaces VPC
+    Default: 172.16.0.0/24
+
+  WorkspaceCidr2:
+    Type: String
+    Description: The CIDR space of the Workspaces VPC
+    Default: 172.16.1.0/24
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+Conditions:
+  IsProd: !Equals [ !Ref Environment, prod ]
+
+Resources:
+
+  DatabaseRouteTable1WorkspaceCidr1:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTableId1
+      DestinationCidrBlock: !Ref WorkspaceCidr1
+      VpcPeeringConnectionId: !Ref WorkspacesVpcPeeringConnectionId
+
+  DatabaseRouteTable1WorkspaceCidr2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTableId1
+      DestinationCidrBlock: !Ref WorkspaceCidr2
+      VpcPeeringConnectionId: !Ref WorkspacesVpcPeeringConnectionId
+
+  DatabaseRouteTable1CustomCidr1:
+    Type: AWS::EC2::Route
+    Condition: IsProd
+    Properties:
+      RouteTableId: !Ref RouteTableId1
+      DestinationCidrBlock: 10.191.11.28/31
+      TransitGatewayId: tgw-00deead881f63ca3f
+
+  DatabaseRouteTable2WorkspaceCidr1:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTableId2
+      DestinationCidrBlock: !Ref WorkspaceCidr1
+      VpcPeeringConnectionId: !Ref WorkspacesVpcPeeringConnectionId
+
+  DatabaseRouteTable2WorkspaceCidr2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTableId2
+      DestinationCidrBlock: !Ref WorkspaceCidr2
+      VpcPeeringConnectionId: !Ref WorkspacesVpcPeeringConnectionId
+
+  DatabaseRouteTable2CustomCidr1:
+    Type: AWS::EC2::Route
+    Condition: IsProd
+    Properties:
+      RouteTableId: !Ref RouteTableId2
+      DestinationCidrBlock: 10.191.11.28/31
+      TransitGatewayId: tgw-00deead881f63ca3f

@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "RedshiftSchedulerRoleNameParameterName",
+    "ParameterValue": "/iam/redshift-scheduler-role/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "RedshiftSchedulerRoleArnParameterName",
+    "ParameterValue": "/iam/redshift-scheduler-role/nonprod-test/arn"
+  }
+]

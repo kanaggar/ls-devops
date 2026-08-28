@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  }, 
+  {
+    "ParameterKey": "RoleName",
+    "ParameterValue": "LFS_LH_PreProd_DataUploader"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/preprod/arn"
+  },
+  {
+    "ParameterKey": "BronzeInboundBucketArn",
+    "ParameterValue": "/s3/bronze-layer/inbound/preprod/arn"
+  }
+]

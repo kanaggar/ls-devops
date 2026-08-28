@@ -1,0 +1,206 @@
+{
+   "AWSTemplateFormatVersion":"2010-09-09",
+   "Description":"AWS Glue Workflow Example",
+   "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+   "Resources":{
+	   "MyGlueWorkflowGTS":{
+         "Type":"AWS::Glue::Workflow",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gwf-etl-jde-gts-pipeline"},
+            "DefaultRunProperties":{
+               "JobBookmarkOption":"job-bookmark-disable"
+            }
+         }
+      },
+	   "MyGlueTrigger0":{
+         "Type":"AWS::Glue::Trigger",
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gts_pipeline_notification_start"},
+            "Type": "SCHEDULED",
+            "Schedule": "cron(10 12 * * ? *)",
+			"StartOnCreation": true,
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-jde-gts-pipeline-success-notification-start"}
+               }
+            ]
+         }
+      },
+	   "MyGlueTrigger1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger0"],
+         "Properties":{
+            "Name":{"Fn::Sub": "lh-${Environment}-${DataProductName}-start_gts_pipeline_scheduled"},
+            "Type": "CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-jde-gts-pipeline-success-notification-start"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-gross-trade-sales-report"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger2":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_raw_gts_fetch_gj_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+            "Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-gross-trade-sales-report"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-jde-gross-trade-sales-report-incr-gen"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger3":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger2"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_gts_processing_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-jde-gross-trade-sales-report-incr-gen"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName":{"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-gross-trade-sales-report"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger4":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger3"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_rds_temp_load_gts_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-gross-trade-sales-report"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-gross-trade-sales-rep-master-upsert"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger4p1":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-check_rds_master_upsert_gts_completion"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-gross-trade-sales-rep-master-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-gross-trade-sales-hubble-data-upsert"}
+               }
+            ]
+         }
+      },
+	  "MyGlueTrigger5":{
+         "Type":"AWS::Glue::Trigger",
+         "DependsOn": ["MyGlueTrigger4p1"],
+         "Properties":{
+            "Name": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gts_pipeline_notification_end"},
+            "Type":"CONDITIONAL",
+			"StartOnCreation": true,
+			"Predicate":{
+                        "Conditions":[
+                           {
+                              "JobName": {"Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-gross-trade-sales-hubble-data-upsert"},
+                              "LogicalOperator":"EQUALS",
+                              "State":"SUCCEEDED"
+                           }
+                        ],
+                        "Logical":"AND"
+			},
+			"WorkflowName": {
+				"Ref": "MyGlueWorkflowGTS"
+			},
+            "Actions":[
+               {
+                  "JobName": {"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-jde-gts-pipeline-success-notification-end"}
+               }
+            ]
+         }
+      }
+   }
+}

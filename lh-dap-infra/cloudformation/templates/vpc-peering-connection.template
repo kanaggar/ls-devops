@@ -1,0 +1,74 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: VPC Peering connection
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the source VPC side of the peering connection
+    Default: /vpc/nonprod/id
+
+  PeerVpcName:
+    Type: String
+    Description: The name of the peer VPC
+    Default: workspaces
+
+  PeerVpcId:
+    Type: String
+    Description: The ID of the destination VPC side of the peering connection
+
+  PeerOwnerId:
+    Type: String
+    Description: The AWS account ID of the owner of the accepter VPC
+    Default: 711121657991
+
+  PeeringConnectionIdParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the VPC Peering Connection ID to the peer VPC
+    Default: /vpc/peering-connection/nonprod/workspaces/id
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  VpcPeeringConnection:
+    Type: AWS::EC2::VPCPeeringConnection
+    Properties:
+      VpcId: !Ref VpcId
+      PeerVpcId: !Ref PeerVpcId
+      PeerOwnerId: !Ref PeerOwnerId
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-peering-connection-${PeerVpcId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  PeeringConnectionIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the VPC peering connection ID for ${PeerVpcName}
+      Name: !Ref PeeringConnectionIdParameterName
+      Value: !Ref VpcPeeringConnection
+      Tags:
+        Name: !Ref PeeringConnectionIdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance

@@ -1,0 +1,21 @@
+version: 0.2
+phases:
+  pre_build:
+    commands:
+      - echo Logging to Amazon ECR...
+      - aws ecr get-login-password --region $AWS_DEFAULT_REGION | docker login --username AWS --password-stdin $AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com
+      - IMAGE_REPOSITORY_URI=$AWS_ACCOUNT_ID.dkr.ecr.$AWS_DEFAULT_REGION.amazonaws.com/$IMAGE_REPOSITORY_NAME
+      - COMMIT_HASH=$(cat COMMIT_HASH_SHORT)
+  build:
+    commands:
+      - echo Building Docker image for MAIA...
+      - docker build -t $IMAGE_REPOSITORY_NAME:$IMAGE_TAG .
+      - docker tag $IMAGE_REPOSITORY_NAME:$IMAGE_TAG $IMAGE_REPOSITORY_URI:$COMMIT_HASH
+  post_build:
+    commands:
+      - echo Pushing Docker image...
+      - docker push $IMAGE_REPOSITORY_URI:$COMMIT_HASH
+      - echo Writing image definitions file...
+      - printf '[{"name":"%s", "imageUri":"%s"}]' $CONTAINER_NAME $IMAGE_REPOSITORY_URI:$COMMIT_HASH > imagedefinitions.json
+artifacts:
+  files: imagedefinitions.json

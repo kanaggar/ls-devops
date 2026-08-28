@@ -1,0 +1,58 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/gtnddl"
+  },
+   {
+    "ParameterKey": "Branch",
+    "ParameterValue": "develop"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  },
+  {
+    "ParameterKey": "BitBucketConnectionArn",
+    "ParameterValue": "/codestar/bitbucket/prod/arn"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1Id",
+    "ParameterValue": "/vpc/subnet/prod/private-az1/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2Id",
+    "ParameterValue": "/vpc/subnet/prod/private-az2/id"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/prod/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/prod/arn"
+  },
+  {
+    "ParameterKey": "AuroraMasterSecretArn",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/prod/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserSecretArn",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/prod/gtn_app_user"
+  },
+  {
+    "ParameterKey": "AuroraMasterSecretName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/prod/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserSecretName",
+    "ParameterValue": " /rds/aurora-postgres/secret/name/prod/gtn_app_user"
+  },
+  {
+    "ParameterKey": "ClusterSecurityGroupId",
+    "ParameterValue": "/rds/aurora-postgres/security-group/prod/id"
+  }
+]

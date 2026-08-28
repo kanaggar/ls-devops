@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "AuroraClusterArn",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "AuroraMasterSecretArn",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/nonprod-test/master"
+  }
+]

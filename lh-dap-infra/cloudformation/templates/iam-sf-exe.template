@@ -1,0 +1,91 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: IAM Role assumed by AWS Step Functions
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  StepFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - states.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Service role for AWS Step Functions
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaRole
+        - arn:aws:iam::aws:policy/CloudWatchLogsFullAccess
+        - arn:aws:iam::aws:policy/AmazonS3FullAccess
+        - arn:aws:iam::aws:policy/AWSStepFunctionsFullAccess
+      RoleName: !Sub lh-${Environment}-iam-sf-exe-role
+      Policies:
+        - PolicyName: StepFunctionsStartExecution
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+            - Effect: Allow
+              Action:
+              - states:StartExecution
+              Resource: 
+                - arn:aws:states:*:*:stateMachine:lh-*-dlc-*-pipeline
+            - Effect: Allow
+              Action:
+                - states:DescribeExecution
+                - states:StopExecution
+              Resource: "*"
+            - Effect: Allow
+              Action: 
+              - events:PutTargets
+              - events:PutRule
+              - events:DescribeRule
+              Resource: 
+                - arn:aws:events:*:*:rule/StepFunctionsGetEventsForStepFunctionsExecutionRule
+        - PolicyName: GlueStartJob
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: 
+                  - glue:StartJobRun
+                Resource: 
+                  - arn:aws:glue:*:*:job/lh-*-gj-*
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-iam-sf-exe-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+Outputs:
+
+  RoleName:
+    Description: The step function service role name
+    Value: !Ref StepFunctionRole
+
+  RoleArn:
+    Description: The step function service role ARN
+    Value: !GetAtt StepFunctionRole.Arn

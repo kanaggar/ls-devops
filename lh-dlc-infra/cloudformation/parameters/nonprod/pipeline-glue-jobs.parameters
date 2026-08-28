@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/lh-dlc-etl"
+  },
+   {
+    "ParameterKey": "Branch",
+    "ParameterValue": "develop"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  }
+]

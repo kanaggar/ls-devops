@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "RoleName",
+    "ParameterValue": "LFS_LH_NonProdTest_Devops"
+  }
+]

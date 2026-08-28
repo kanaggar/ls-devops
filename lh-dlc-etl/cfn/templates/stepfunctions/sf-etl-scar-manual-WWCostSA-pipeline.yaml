@@ -1,0 +1,90 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-scar-manual-WWCostSA-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-scar-manual-pipeline",
+                  "--app_name": "CITRIX-SCAR_MANUAL_DBO_WWCOSTSA_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "Next": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile"
+            },
+            "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                "Arguments": {
+                  "--config_key": "citrix-scar_manual_dbo_WWCostSA-bronze_load"
+                }
+              },
+              "Next": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv_scar_manual"
+            },
+            "lh-${Environment}-silver-${DataProductName}-gj-excel2csv_scar_manual": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-silver-${DataProductName}-gj-excel2csv_scar_manual",
+                "Arguments": {
+                  "--config_key": "citrix-scar_manual_dbo_WWCostSA-silver_load"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                "Arguments": {
+                  "--config_key": "citrix-scar_manual_dbo_WWCostSA-gold_load"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-scar-manual-pipeline",
+                  "--app_name": "CITRIX-SCAR_MANUAL_DBO_WWCOSTSA_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

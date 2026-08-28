@@ -1,0 +1,8 @@
+{
+    "name": "ImageGenerationTool",
+    "description": "Generates an image based on the prompt and returns it.",
+    "parameters": {
+      "dynamic_parameters": []
+    },
+    "createdBy":"admin"
+  }

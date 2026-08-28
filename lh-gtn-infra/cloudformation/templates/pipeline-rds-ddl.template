@@ -1,0 +1,270 @@
+AWSTemplateFormatVersion: '2010-09-09'
+
+Description: AWS CodePipeline responsible for staging the SQL scripts from BitBucket to S3.
+
+Parameters:
+
+  DataProductName:
+    Type: String
+    Description: The application name
+    Default: gtn
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  Repository:
+    Type: String
+    Description: The bitbucket repo to build
+    MinLength: 1
+    MaxLength: 255
+
+  Branch:
+    Type: String
+    Description: The repository branch
+    MinLength: 1
+    MaxLength: 255
+
+  Owner:
+    Type: String
+    Description: The repository owner
+    MinLength: 1
+    MaxLength: 255
+
+  BitBucketConnectionArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeStar BitBucket connection ARN
+    Default: /codestar/bitbucket/nonprod/arn
+
+  CodeBuildArtifactBucketName:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket name
+    Default: /s3/codebuild/artifact-bucket/nonprod/name
+
+  CodeBuildArtifactBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CodeBuild S3 artifact bucket ARN
+    Default: /s3/codebuild/artifact-bucket/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+Resources:
+
+  GlueCodePipelineProject:
+    Type: AWS::CodePipeline::Pipeline
+    Properties:
+      Name: !Sub lh-${Environment}-cp-${DataProductName}-db
+      RoleArn: !GetAtt CodePipelineServiceRole.Arn
+      Stages:
+        - Name: Source
+          Actions:
+            - Name: SourceAction
+              ActionTypeId:
+                Category: Source
+                Owner: AWS
+                Provider: CodeStarSourceConnection
+                Version: "1"
+              OutputArtifacts:
+                - Name: SourceOutput
+              Configuration:
+                ConnectionArn: !Ref BitBucketConnectionArn
+                FullRepositoryId: !Ref Repository
+                BranchName: !Ref Branch
+                OutputArtifactFormat: "CODE_ZIP"
+              RunOrder: 1
+        - Name: Build
+          Actions:
+            - Name: BuildAction
+              ActionTypeId:
+                Category: Build
+                Owner: AWS
+                Provider: CodeBuild
+                Version: "1"
+              InputArtifacts:
+                - Name: SourceOutput
+              OutputArtifacts:
+                - Name: BuildArtifact
+              Configuration:
+                ProjectName: !Ref CodeBuildProject
+                PrimarySource: SourceOutput
+              RunOrder: 1
+      ArtifactStore:
+        Location: !Ref CodeBuildArtifactBucketName
+        Type: S3
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-cp-${DataProductName}-db
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  CodePipelineServiceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /
+      AssumeRolePolicyDocument:
+        Version: 2012-10-17
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - codepipeline.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Policies:
+        - PolicyName: !Sub lh-${Environment}-cp-${DataProductName}-db-policy
+          PolicyDocument:
+            Version: 2012-10-17
+            Statement:
+              - Action:
+                  - codestar-connections:UseConnection
+                Resource: !Ref BitBucketConnectionArn
+                Effect: Allow
+              - Action:
+                  - elasticbeanstalk:*
+                  - ec2:*
+                  - elasticloadbalancing:*
+                  - autoscaling:*
+                  - cloudwatch:*
+                  - s3:*
+                  - ecs:*
+                Resource: "*"
+                Effect: Allow
+              - Action:
+                  - codebuild:GetBranch
+                  - codebuild:BatchGetBuilds
+                  - codebuild:StartBuild
+                  - codebuild:BatchGetBuildBatches
+                  - codebuild:StartBuildBatch
+                Resource: "*"
+                Effect: Allow
+              - Action:
+                  - iam:PassRole
+                Resource: "*"
+                Effect: Allow
+                Condition:
+                  StringEqualsIfExists:
+                    iam:PassedToService:
+                      - cloudformation.amazonaws.com
+                      - ec2.amazonaws.com
+                      - ecs-tasks.amazonaws.com
+        - PolicyName: !Sub lh-${Environment}-cp-${DataProductName}-db-ssm-policy
+          PolicyDocument:
+            Version: 2012-10-17
+            Statement:
+              - Effect: Allow
+                Resource:
+                  - "*"
+                Action:
+                  - ssm:DescribeParameters
+              - Effect: Allow
+                Resource:
+                  - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/*
+                Action:
+                  - ssm:GetParameters
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-cp-${DataProductName}-db
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  CodeBuildProject:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub lh-${Environment}-cb-${DataProductName}-db
+      Description: CodeBuild project to stage RDS SQL initialization scripts from BitBucket to S3
+      ServiceRole: !GetAtt CodeBuildServiceRole.Arn
+      Artifacts:
+        Type: CODEPIPELINE
+      Source:
+        Type: CODEPIPELINE
+        BuildSpec: !Sub |
+            version: 0.2
+            phases:
+              build:
+                commands:
+                  - rm -rf .gitignore bash.exe.stackdump
+                  - aws s3 sync . s3://$ARTIFACT_BUCKET/$DATA_PRODUCT_NAME/rds-initialization-scripts/ --delete
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/amazonlinux2-x86_64-standard:4.0
+        EnvironmentVariables:
+        - Name: ARTIFACT_BUCKET
+          Type: PLAINTEXT
+          Value: !Ref CodeBuildArtifactBucketName
+        - Name: DATA_PRODUCT_NAME
+          Type: PLAINTEXT
+          Value: !Ref DataProductName
+      TimeoutInMinutes: 10
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-cb-${DataProductName}-db
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance
+
+  CodeBuildServiceRole:
+      Type: AWS::IAM::Role
+      Properties:
+        AssumeRolePolicyDocument:
+          Statement:
+          - Action: ['sts:AssumeRole']
+            Effect: Allow
+            Principal:
+              Service: [codebuild.amazonaws.com]
+          Version: '2012-10-17'
+        Path: /
+        Policies:
+          - PolicyName: CodeBuildAccess
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Resource:
+                  - !Sub 'arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/codebuild/lh-${Environment}-cb-${DataProductName}-db:*'
+                  Action:
+                  - logs:CreateLogGroup
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                - Effect: Allow
+                  Action:
+                  - s3:*
+                  Resource:
+                  - !Ref CodeBuildArtifactBucketArn
+                  - !Sub ['${codeBuildArtifactBucketArn}/*', codeBuildArtifactBucketArn: !Ref CodeBuildArtifactBucketArn]
+                  - !Sub ['${codeBuildArtifactBucketArn}/lh-${Environment}-cp-${DataProductName}-db/', codeBuildArtifactBucketArn: !Ref CodeBuildArtifactBucketArn]
+                  - !Sub ['${codeBuildArtifactBucketArn}/lh-${Environment}-cp-${DataProductName}-db/${DataProductName}', codeBuildArtifactBucketArn: !Ref CodeBuildArtifactBucketArn]
+                  - !Sub ['${codeBuildArtifactBucketArn}/lh-${Environment}-cp-${DataProductName}-db/${DataProductName}/*', codeBuildArtifactBucketArn: !Ref CodeBuildArtifactBucketArn]
+                  - !Sub ['${codeBuildArtifactBucketArn}/${DataProductName}/rds-initialization-scripts/*', codeBuildArtifactBucketArn: !Ref CodeBuildArtifactBucketArn]
+        Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-cn-${DataProductName}-db-service-role
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: GtN
+        - Key: BusinessUnit
+          Value: Finance

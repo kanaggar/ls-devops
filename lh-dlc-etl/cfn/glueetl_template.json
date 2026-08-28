@@ -1,0 +1,53 @@
+{
+"Parameters":
+   {
+    "AppName": {
+      "Type": "String",
+      "Description": "This is a sample parameter for Application Name",
+      "Default": "lfs"
+    },
+    "Environment": {
+      "Type": "String",
+      "Description": "This is a sample parameter",
+      "Default": "nonprod"
+    }
+  },
+   "Resources":{
+      "glueetl":{
+         "Type":"AWS::Glue::Job",
+         "Properties":{
+            "Command":{
+               "Name":"glueetl",
+               "PythonVersion":"3",
+               "ScriptLocation":{"Fn::Sub": "s3://aws-glue-assets-${Environment}-${AWS::AccountId}-${AWS::Region}/gtnApp/utilities/sample_code.py"}
+            },
+            "Connections":{"Connections":[{"Fn::Sub":"${AppName}-${Environment}-aurora-postgres"}]},
+            "DefaultArguments":{
+               "--TempDir":{"Fn::Sub":"s3://aws-glue-assets-${Environment}-${AWS::AccountId}-${AWS::Region}/temporary/"},
+               "--ENV":{"Fn::Sub": "${Environment}"},
+               "--enable-continuous-cloudwatch-log":"true",
+               "--enable-glue-datacatalog":"true",
+               "--enable-job-insights":"false",
+               "--enable-metrics":"true",
+               "--enable-spark-ui":"true",
+               "--job-bookmark-option":"job-bookmark-disable",
+               "--job-language":"python",
+               "--spark-event-logs-path":{"Fn::Sub":"s3://aws-glue-assets-${Environment}-${AWS::AccountId}-${AWS::Region}/sparkHistoryLogs/"}
+            },
+            "Description":"",
+            "ExecutionClass":"STANDARD",
+            "ExecutionProperty":{
+               "MaxConcurrentRuns":1
+            },
+            "GlueVersion":"4.0",
+            "MaxRetries":0,
+            "Name":{"Fn::Sub": "${AppName}-${Environment}-gj-layer-source-subject-name-if-any"},
+            "NumberOfWorkers":2,
+            "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/${AppName}-${Environment}-glue-role"},
+            "Timeout":280,
+            "WorkerType":"G.1X",
+            "Tags" : {"ENV":{"Fn::Sub": "${Environment}"}}
+         }
+      }
+   }
+}

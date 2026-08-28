@@ -1,0 +1,30 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-nonprod-test-sm-aurora-postgress-gtn_app_user"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-nonprod-test-gdc-aurora-postgres"
+  },
+  {
+    "ParameterKey": "AuroraDatabaseName",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/dbname"
+  },
+  {
+    "ParameterKey": "AuroraDatabaseEndpoint",
+    "ParameterValue": "/rds/aurora-postgres/nonprod-test/endpoint"
+  },
+  {
+    "ParameterKey": "PrivateSubnetId",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az1/id"
+  },
+  {
+    "ParameterKey": "AuroraClusterSecurityGroupId",
+    "ParameterValue": "/rds/aurora-postgres/security-group/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/nonprod-test/id"
+  }
+]

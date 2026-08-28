@@ -1,0 +1,1909 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-emea-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A description of my state machine",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-emea-pipeline",
+                  "--app_name": "EMEA_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_targets",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_targets": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_targets-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_targets"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_targets": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea-tgt",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_targets-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-truncate-proc-call-emea_targets"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-truncate-proc-call-emea_targets": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_truncate_targets-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_targets"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_targets": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_targets-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_fr",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_fr-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_fr"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_fr-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_fr"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_fr-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_gers_meters_fr",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_gers_meters_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_gers_meters_fr-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_gers_meters_fr"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_gers_meters_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_gers_meters_fr-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_gers_meters_fr"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_gers_meters_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_gers_meters_fr-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_gers_strips_fr",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_gers_strips_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_gers_strips_fr-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_gers_strips_fr"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_gers_strips_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_gers_strips_fr-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_gers_strips_fr"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_gers_strips_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_gers_strips_fr-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_targets_fr",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_targets_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_fr-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_targets_fr"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_targets_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_fr-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_targets_fr"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_targets_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_fr-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_fr",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_fr-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_fr"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_fr-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_fr"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_fr": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_fr-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_terr_mapping_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_terr_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_terr_mapping_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_terr_mapping_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_terr_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_terr_mapping_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_terr_mapping_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_terr_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_terr_mapping_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_moh_mapping_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_moh_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_map_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_moh_mapping_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_moh_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea-moh",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_map_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-truncate-proc-call-moh_mapping_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-truncate-proc-call-moh_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_truncate_moh_map_de-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_moh_mapping_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_moh_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_map_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_moh_product_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_moh_product_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_product_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_moh_product_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_moh_product_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_product_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_moh_product_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_moh_product_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_product_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_moh_adhoc_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_moh_adhoc_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_adhoc_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_moh_adhoc_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_moh_adhoc_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_adhoc_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_moh_adhoc_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_moh_adhoc_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_moh_adhoc_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_targets_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_targets_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_targets_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_targets_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_targets_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_targets_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_de",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_de-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_de"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_de-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_de"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_de": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_de-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_targets_sc",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_targets_sc": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_sc-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_targets_sc"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_targets_sc": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_sc-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_targets_sc"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_targets_sc": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_targets_sc-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_it",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_it-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_it"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_it-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_it"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_it-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_product_mapping_it",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_product_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_product_mapping_it-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_product_mapping_it"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_product_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_product_mapping_it-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_product_mapping_it"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_product_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_product_mapping_it-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_customer_mapping_it",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_customer_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_customer_mapping_it-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_customer_mapping_it"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_customer_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_customer_mapping_it-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_customer_mapping_it"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_customer_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_customer_mapping_it-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_it",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_map_it-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_it"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_map_it-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_it"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_it": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_map_it-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_pt",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_pt-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_pt"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_pt-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_pt"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_pt-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_crm_pt",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_crm_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_pt-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_crm_pt"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_crm_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_pt-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_crm_pt"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_crm_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_pt-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_pt",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_pt-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_pt"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_pt-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_pt"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_pt": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_pt-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_sp",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_sp-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_sp"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_sp-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_sp"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_sp-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_crm_sp",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_crm_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_sp-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_crm_sp"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_crm_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_sp-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_crm_sp"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_crm_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_sp-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_crm_mapping_sp",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_crm_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_mapping_sp-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_crm_mapping_sp"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_crm_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_mapping_sp-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_crm_mapping_sp"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_crm_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_crm_mapping_sp-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_sp",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_is_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_sp-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_sp"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_is_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_sp-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_sp"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_is_mapping_sp": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_is_mapping_sp-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_terr_mapping_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_terr_mapping_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_terr_mapping_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_terr_mapping_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_terr_mapping_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_terr_mapping_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_terr_mapping_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_terr_mapping_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_terr_mapping_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_sellout_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_sellout_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_sellout_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_sellout_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_sellout_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver-emea-so-ru",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_sellout_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-truncate-proc-call-emea_sellout_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-truncate-proc-call-emea_sellout_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_truncate_sellout_ru-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_sellout_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_sellout_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_sellout_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_so_codes_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_so_codes_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_so_codes_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_so_codes_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_so_codes_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_so_codes_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_so_codes_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_so_codes_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_so_codes_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_95_mam_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_95_mam_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_95_mam_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_95_mam_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_95_mam_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_95_mam_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_95_mam_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_95_mam_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_95_mam_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_41_chain_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_41_chain_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_41_chain_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_41_chain_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_41_chain_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_41_chain_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_41_chain_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_41_chain_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_41_chain_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_15_brick_ru",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_15_brick_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_15_brick_ru-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_15_brick_ru"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_15_brick_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-bronze2silver",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_15_brick_ru-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_15_brick_ru"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_15_brick_ru": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_15_brick_ru-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_universe_at",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_universe_at": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_universe_at-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_universe_at"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_universe_at": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_universe_at-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_universe_at"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_universe_at": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_universe_at-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_universe_be",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_universe_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_universe_be-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_universe_be"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_universe_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_universe_be-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_universe_be"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_universe_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_universe_be-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_universe_pharm_be",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_universe_pharm_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_uni_pharm_be-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_universe_pharm_be"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_universe_pharm_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_uni_pharm_be-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_universe_pharm_be"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_universe_pharm_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_uni_pharm_be-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_planned_freq_at_be",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_planned_freq_at_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_planned_freq_at_be-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_planned_freq_at_be"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_planned_freq_at_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_planned_freq_at_be-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_planned_freq_at_be"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_planned_freq_at_be": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_planned_freq_at_be-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_ir",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_ir": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_ir-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_ir"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_ir": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_ir-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_ir"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_ir": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_ir-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_uk",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mapping_uk": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_uk-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_uk"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mapping_uk": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_uk-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_uk"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mapping_uk": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mapping_uk-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mini_bricks_uki",
+                  "States": {
+                    "lh-${Environment}-bronze-${DataProductName}-gj-citrix-emea_mini_bricks_uki": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mini_bricks_uki-bronze_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mini_bricks_uki"
+                    },
+                    "lh-${Environment}-silver-${DataProductName}-gj-citrix-emea_mini_bricks_uki": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-emea",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mini_bricks_uki-silver_load"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mini_bricks_uki"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-citrix-emea_mini_bricks_uki": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj",
+                        "Arguments": {
+                          "--config_key": "citrix-emea_mini_bricks_uki-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Drop_SS_views"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Drop_SS_views": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_Drop_SS_views-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Stage"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Stage": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_Stage-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Dimension"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Dimension": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_Dimension-proc_call"
+                }
+              },
+              "Next": "Parallel (1)"
+            },
+            "Parallel (1)": {
+              "Type": "Parallel",
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Pitcher_fact",
+              "Branches": [
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Austria_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Austria_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Austria_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Belgium_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Belgium_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Belgium_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_France_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_France_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_France_fact-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_France_fact"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_France_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_IS_France_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Germany_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Germany_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Germany_fact-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Germany_fact"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Germany_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_IS_Germany_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Italy_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Italy_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Italy_fact-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Italy_fact"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Italy_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_IS_Italy_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Portugal_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Portugal_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Portugal_fact-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Portugal_fact"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Portugal_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_IS_Portugal_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Spain_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Spain_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Spain_fact-proc_call"
+                        }
+                      },
+                      "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Spain_fact"
+                    },
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_IS_Spain_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_IS_Spain_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Russia_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Russia_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Russia_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Ireland_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Ireland_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_Ireland_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_UK_fact",
+                  "States": {
+                    "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_UK_fact": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                        "Arguments": {
+                          "--config_key": "redshift-sfe_emea_UK_fact-proc_call"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ]
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Pitcher_fact": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_pitch_fact-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_HP_Customers_fact"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_HP_Customers_fact": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_HP_Customers_fact-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_YTP_target_fact"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_YTP_target_fact": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_YTP_target_fact-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Region_fact"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Region_fact": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_Region_fact-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_All_fact"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_All_fact": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_All_fact-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Agg"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Agg": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_Agg-proc_call"
+                }
+              },
+              "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Create_SS_views"
+            },
+            "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-sfe_emea_Create_SS_views": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                "Arguments": {
+                  "--config_key": "redshift-sfe_emea_Create_SS_views-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-usa-pipeline",
+                  "--app_name": "SFE_USA_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

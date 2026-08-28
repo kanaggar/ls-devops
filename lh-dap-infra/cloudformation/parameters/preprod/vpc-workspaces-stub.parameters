@@ -1,0 +1,38 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "vpc-03261f18dd8f804b0"
+  },
+  {
+    "ParameterKey": "VpcCidr",
+    "ParameterValue": "10.24.40.0/21"
+  },
+  {
+    "ParameterKey": "SubnetId1",
+    "ParameterValue": "10.24.40.0/25"
+  },
+  {
+    "ParameterKey": "SubnetId2",
+    "ParameterValue": "10.24.40.128/25"
+  },
+  {
+    "ParameterKey": "VpcIdParameterName",
+    "ParameterValue": "/workspaces/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "VpcCidrParameterName",
+    "ParameterValue": "/workspaces/vpc/preprod/cidr"
+  },
+  {
+    "ParameterKey": "SubnetId1ParameterName",
+    "ParameterValue": "/workspaces/vpc/subnet/preprod/public-az1/id"
+  },
+  {
+    "ParameterKey": "SubnetId2ParameterName",
+    "ParameterValue": "/workspaces/vpc/subnet/preprod/public-az2/id"
+  }
+]

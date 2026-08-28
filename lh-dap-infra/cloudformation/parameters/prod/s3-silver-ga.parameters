@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "SilverGABucketNameParameterName",
+    "ParameterValue": "/s3/silver-layer/GA/prod/name"
+  },
+  {
+    "ParameterKey": "SilverGABucketArnParameterName",
+    "ParameterValue": "/s3/silver-layer/GA/prod/arn"
+  }
+]

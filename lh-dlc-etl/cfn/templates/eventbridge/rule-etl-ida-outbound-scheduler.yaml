@@ -1,0 +1,25 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for EventBridge Rulestep-function-scheduler-ida-outbound-sf
+Resources:
+  Rulec03a7eb0:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: dlc_ida_outbound_sf_scheduler_rule
+      ScheduleExpression: cron(0 5,7,9,11,13,15,17,19,21,23 ? * * *)
+      State: ENABLED
+      Description: Run SF to place the files on Citrix
+      EventBusName: default
+      Targets:
+        - Id: Idce8e4955-d071-421e-9735-b6537e3f0cda
+          Arn:
+            Fn::Sub: arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:lh-${Environment}-${DataProductName}-sf-etl-scar_ida_loads-pipeline
+          RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-eventbridge-sf-exec-role
+Parameters: 
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"

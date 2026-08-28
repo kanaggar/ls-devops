@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "PeerVpcId",
+    "ParameterValue": "vpc-05af9e25650b7ada4"
+  },
+  {
+    "ParameterKey": "PeerOwnerId",
+    "ParameterValue": "068819123420"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/prod/id"
+  },
+  {
+    "ParameterKey": "PeeringConnectionIdParameterName",
+    "ParameterValue": "/vpc/peering-connection/prod/tableau/id"
+  }
+]

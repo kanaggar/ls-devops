@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "silver"
+  },
+  {
+    "ParameterKey": "DataSourceProvider",
+    "ParameterValue": "sftp"
+  },
+  {
+    "ParameterKey": "DataSourceProviderNameParameterName",
+    "ParameterValue": "/s3/silver-layer/datasource/sftp/nonprod/name"
+  },
+  {
+    "ParameterKey": "DataSourceProviderArnParameterName",
+    "ParameterValue": "/s3/silver-layer/datasource/sftp/nonprod/arn"
+  }
+]

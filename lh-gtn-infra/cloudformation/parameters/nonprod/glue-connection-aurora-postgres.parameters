@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-nonprod-sm-aurora-postgress-gtn_app_user"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-nonprod-gdc-aurora-postgres"
+  }
+]

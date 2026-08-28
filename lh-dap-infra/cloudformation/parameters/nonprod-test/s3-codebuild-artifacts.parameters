@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketNameParameterName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArnParameterName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/arn"
+  }
+]

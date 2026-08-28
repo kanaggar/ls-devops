@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "NotifyReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/glue/notify-rw-role/prod/name"
+  },
+  {
+    "ParameterKey": "NotifyReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/glue/notify-rw-role/prod/arn"
+  }
+]

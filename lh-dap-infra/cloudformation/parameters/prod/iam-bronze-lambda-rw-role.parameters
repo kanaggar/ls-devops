@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "LambdaReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/bronze-layer/lambda-rw-role/prod/name"
+  },
+  {
+    "ParameterKey": "LambdaReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/bronze-layer/lambda-rw-role/prod/arn"
+  },
+  {
+    "ParameterKey": "BronzeJdeBucketArn",
+    "ParameterValue": "/s3/bronze-layer/datasource/jde/prod/arn"
+  }
+]

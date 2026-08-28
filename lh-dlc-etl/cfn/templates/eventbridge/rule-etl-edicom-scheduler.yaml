@@ -1,0 +1,33 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for EventBridge Rulestep-function-scheduler-edicom
+Resources:
+  Rulec03a7eb0:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: step-function-scheduler-edicom
+      ScheduleExpression: cron(0 0 L * ? *)
+      State: ENABLED
+      Description: it will trigger the step function 3 times a day
+      EventBusName: default
+      Targets:
+        - Id: Id41b700a9-9c6a-43a7-884a-2150a4b1f932
+          Arn:
+            Fn::Sub: >-
+              arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:lh-${Environment}-${DataProductName}-sf-etl-jde-to-redshift-adhoc-edicom-kpmg
+          RoleArn:
+            Fn::Sub: >-
+              arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-eventbridge-sf-exec-role
+Parameters:
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+
+
+
+

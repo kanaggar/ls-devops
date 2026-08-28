@@ -1,0 +1,179 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate GVD3-hmr-pt pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-gvd3-hmr-pt-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: 
+        !Sub |
+          {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+              "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-us-cash-pipeline",
+                    "--app_name": "GVD3_PIPELINE_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "Next": "HMR-BRONZE-PT"
+              },
+              "HMR-BRONZE-PT": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-gvd3",
+                  "Arguments": {
+                    "--config_key": "sftp-gvd-module3-hmr_pt_bronze_load"
+                  }
+                },
+                "Next": "PT_SILVER"
+              },
+              "PT_SILVER": {
+                "Type": "Parallel",
+                "Branches": [
+                  {
+                    "StartAt": "DATA_HMR_PT",
+                    "States": {
+                      "DATA_HMR_PT": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd3",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-hmr_pt_data_hmr-silver_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "PRODUCT_MASTER_PT",
+                    "States": {
+                      "PRODUCT_MASTER_PT": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd3",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-hmr_pt_productmaster_hmr-silver_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ],
+                "Next": "proc DATA_PRODMASTER_TRUNCATE"
+              },
+              "proc DATA_PRODMASTER_TRUNCATE": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module3_data_prod_master_truncate-proc_call"
+                  }
+                },
+                "Next": "PT_GOLD"
+              },
+              "PT_GOLD": {
+                "Type": "Parallel",
+                "Next": "PRE BASE HMR_PT",
+                "Branches": [
+                  {
+                    "StartAt": "HMR_PT_PROD_MASTER",
+                    "States": {
+                      "HMR_PT_PROD_MASTER": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-hmr_pt_productmaster_hmr-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "HMR_PT_DATA",
+                    "States": {
+                      "HMR_PT_DATA": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                          "Arguments": {
+                            "--config_key": "sftp-gvd-module3-hmr_pt_data_hmr-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ]
+              },
+              "PRE BASE HMR_PT": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module3_HMR_PT_PROC_truncate-proc_call"
+                  }
+                },
+                "Next": "QC"
+              },
+              "QC": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module3_QC2_PROC-proc_call"
+                  }
+                },
+                "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-us-cash-pipeline",
+                    "--app_name": "GVD3_PIPELINE_SUCCESS_NOTIFICATION_END"
+                  }
+                },
+                "End": true
+              }
+            }
+          }
+
+          

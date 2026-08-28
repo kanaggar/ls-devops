@@ -1,0 +1,242 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunctionPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-us-cash-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: 
+        !Sub |
+          {
+            "Comment": "state machine to orchestrate DLC pipeline",
+            "StartAt": "Workflow started successfully",
+            "States": {
+              "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-us-cash-pipeline",
+                    "--app_name": "US_CASH_PIPELINE_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "Next": "Parallel"
+              },
+              "Parallel": {
+                "Type": "Parallel",
+                "Branches": [
+                  {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_goals",
+                    "States": {
+                      "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_goals": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_goals-bronze_load"
+                          }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_goals"
+                      },
+                      "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_goals": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_goals-silver_load"
+                          }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-us_cash_goals"
+                      },
+                      "lh-${Environment}-gold-${DataProductName}-gj-citrix-us_cash_goals": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-us-cash",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_goals-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_mpg",
+                    "States": {
+                      "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_mpg": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_mpg-bronze_load"
+                          }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_mpg"
+                      },
+                      "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_mpg": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_mpg-silver_load"
+                          }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-us_cash_mpg"
+                      },
+                      "lh-${Environment}-gold-${DataProductName}-gj-citrix-us_cash_mpg": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-us-cash",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_mpg-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  },
+                  {
+                    "StartAt": "Nielsen_raw_data_merged_file",
+                    "States": {
+                      "Nielsen_raw_data_merged_file": {
+                        "Type": "Parallel",
+                        "Branches": [
+                          {
+                            "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_pull_dollars",
+                            "States": {
+                              "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_pull_dollars": {
+                                "Type": "Task",
+                                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                                "Parameters": {
+                                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                                  "Arguments": {
+                                    "--config_key": "citrix-us_cash_pull_dollars-bronze_load"
+                                  }
+                                },
+                                "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_pull_dollars"
+                              },
+                              "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_pull_dollars": {
+                                "Type": "Task",
+                                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                                "Parameters": {
+                                  "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash",
+                                  "Arguments": {
+                                    "--config_key": "citrix-us_cash_pull_dollars-silver_load"
+                                  }
+                                },
+                                "End": true
+                              }
+                            }
+                          },
+                          {
+                            "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_pull_units",
+                            "States": {
+                              "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_pull_units": {
+                                "Type": "Task",
+                                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                                "Parameters": {
+                                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                                  "Arguments": {
+                                    "--config_key": "citrix-us_cash_pull_units-bronze_load"
+                                  }
+                                },
+                                "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_pull_units"
+                              },
+                              "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_pull_units": {
+                                "Type": "Task",
+                                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                                "Parameters": {
+                                  "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash",
+                                  "Arguments": {
+                                    "--config_key": "citrix-us_cash_pull_units-silver_load"
+                                  }
+                                },
+                                "End": true
+                              }
+                            }
+                          },
+                          {
+                            "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_pull_eq_units",
+                            "States": {
+                              "lh-${Environment}-bronze-${DataProductName}-gj-citrix-us_cash_pull_eq_units": {
+                                "Type": "Task",
+                                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                                "Parameters": {
+                                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                                  "Arguments": {
+                                    "--config_key": "citrix-us_cash_pull_eq_units-bronze_load"
+                                  }
+                                },
+                                "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_pull_eq_units"
+                              },
+                              "lh-${Environment}-silver-${DataProductName}-gj-citrix-us_cash_pull_eq_units": {
+                                "Type": "Task",
+                                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                                "Parameters": {
+                                  "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-us-cash",
+                                  "Arguments": {
+                                    "--config_key": "citrix-us_cash_pull_eq_units-silver_load"
+                                  }
+                                },
+                                "End": true
+                              }
+                            }
+                          }
+                        ],
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-us_cash_Nielsen_raw_data_merged"
+                      },
+                      "lh-${Environment}-gold-${DataProductName}-gj-citrix-us_cash_Nielsen_raw_data_merged": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                          "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-us-cash",
+                          "Arguments": {
+                            "--config_key": "citrix-us_cash_pull_units-gold_load,citrix-us_cash_pull_eq_units-gold_load,citrix-us_cash_pull_dollars-gold_load"
+                          }
+                        },
+                        "End": true
+                      }
+                    }
+                  }
+                ],
+                "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-us-cash-pipeline",
+                    "--app_name": "US_CASH_PIPELINE_SUCCESS_NOTIFICATION_END"
+                  }
+                },
+                "End": true
+              }
+            }
+          }

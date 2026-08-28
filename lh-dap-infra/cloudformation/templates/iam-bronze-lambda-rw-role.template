@@ -1,0 +1,176 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Role to allow S3 data copies from bronze layer to RedShift
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  Layer:
+    Type: String
+    Description: "The name of the data lake layer (ex: bronze, silver, gold)"
+    Default: bronze
+    AllowedValues:
+    - bronze
+    - silver
+    - gold
+
+  LambdaReadWriteRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the lambda read/write role name
+    Default: /iam/bronze-layer/lambda-rw-role/nonprod/name
+
+  LambdaReadWriteRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the lambda read/write role ARN
+    Default: /iam/bronze-layer/lambda-rw-role/nonprod/arn
+
+  BronzeJdeBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the AWS Glue artifacts bucket ARN
+    Default: /s3/bronze-layer/datasource/jde/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  LambdaReadWriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-${Layer}-iam-lambda-rw-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+                - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to lambda
+      # ManagedPolicyArns:
+      #   - arn:aws:iam::aws:policy/AmazonLambdaAllCommandsFullAccess
+      Policies:
+        - PolicyName: AWSLambdaServicePolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                - lambda:*
+                - iam:ListRolePolicies
+                - iam:GetRole
+                - iam:GetRolePolicy
+                - cloudwatch:PutMetricData
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                - secretsmanager:GetSecretValue
+                Resource:
+                - arn:aws:secretsmanager:*:*:secret:lh-*-sm-citrix-sftp
+                - arn:aws:secretsmanager:*:*:secret:lh-*-sm-jde-oracle
+                - arn:aws:secretsmanager:*:*:secret:lh-*-sm-modeln-oracle
+              - Effect: Allow
+                Action:
+                - s3:ListBucket
+                - s3:GetBucketLocation
+                - s3:ListAllMyBuckets
+                - s3:GetBucketAcl
+                - s3:GetObject
+                - s3:PutObject
+                - s3:DeleteObject
+                Resource:
+                - arn:aws:s3:::lh-*-bronze-citrix-*-*
+                - arn:aws:s3:::lh-*-bronze-citrix-*-*/*
+                - !Ref BronzeJdeBucketArn
+                - !Sub ['${bronzeJdeBucketArn}/*', bronzeJdeBucketArn: !Ref BronzeJdeBucketArn]
+              - Effect: Allow
+                Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+                Resource:
+                - arn:aws:logs:*:*:/aws/lambda/*
+              - Effect: Allow
+                Action:
+                - dynamodb:BatchGet*
+                - dynamodb:DescribeStream
+                - dynamodb:DescribeTable
+                - dynamodb:Get*
+                - dynamodb:List*
+                - dynamodb:Query
+                - dynamodb:Scan
+                - dynamodb:BatchWrite
+                - dynamodb:Delete*
+                - dynamodb:Update*
+                - dynamodb:PutItem
+                - dynamodb:DescribeReservedCapacity
+                - dynamodb:DescribeLimits
+                - dynamodb:DescribeTimeToLive
+                Resource:
+                - arn:aws:dynamodb:*:*:table/lh-*-ddb-data-pipeline-config
+                - arn:aws:dynamodb:*:*:table/lh-*-ddb-execution-log
+              - Effect: Allow
+                Action:
+                - sns:ListSubscriptions
+                - sns:ListSubscriptionsByTopic
+                - sns:Publish
+                Resource:
+                - arn:aws:sns:*:*:lh-*-sns-topic-failure
+                - arn:aws:sns:*:*:lh-*-sns-topic-success
+              - Effect: Allow
+                Action:
+                - glue:StartWorkflowRun
+                - glue:PutWorkflowRunProperties
+                Resource:
+                - arn:aws:glue:*:*:workflow/lh-*-dlc-gwf-etl-jde-redshift-pipeline
+                - arn:aws:glue:*:*:workflow/lh-*-dlc-gwf-etl-jde-redshift-ida-pipeline
+
+  LambdaReadWriteRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the lambda read/write role name
+      Name: !Ref LambdaReadWriteRoleNameParameterName
+      Value: !Ref LambdaReadWriteRole
+      Tags:
+        Name: !Ref LambdaReadWriteRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  LambdaReadWriteRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer read/write lambda role ARN
+      Name: !Ref LambdaReadWriteRoleArnParameterName
+      Value: !GetAtt LambdaReadWriteRole.Arn
+      Tags:
+        Name: !Ref LambdaReadWriteRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Lambda read/write role name
+    Value: !GetAtt LambdaReadWriteRole.Arn
+
+  RoleName:
+    Description: Lambda read/write role ARN
+    Value: !Ref LambdaReadWriteRole

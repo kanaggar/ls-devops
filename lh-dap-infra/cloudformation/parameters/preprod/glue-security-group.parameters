@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "SecretsManagerVpcEndpointSecurityGroupId",
+    "ParameterValue": "/vpc/security-group/preprod/vpc-endpoint-secretsmanager"
+  },
+  {
+    "ParameterKey": "S3VpcEndpointSecurityGroupId",
+    "ParameterValue": "/vpc/security-group/preprod/vpc-endpoint-s3"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupParameterName",
+    "ParameterValue": "/glue/security-group/preprod/id"
+  }
+]

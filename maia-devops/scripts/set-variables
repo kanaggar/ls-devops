@@ -1,0 +1,35 @@
+#!/bin/bash
+
+set -eu
+
+
+PFX="lfs-maia"
+
+
+echo "Setting environment variables"
+
+if [[ "$BITBUCKET_BRANCH" == "develop" ]]; 
+then
+  export DEPLOY_ENV=nonprod; 
+elif [[ "$BITBUCKET_BRANCH" == "main" ]];
+then
+  export DEPLOY_ENV=prod;
+else
+  echo "Working only for main and develop branches.";
+fi
+
+DEPLOY_ENV_U="${DEPLOY_ENV^^}"
+
+# AWS account
+AWS_ACCOUNT_TEMP_VAR="AWS_ACCOUNT_${DEPLOY_ENV_U}"
+AWS_ACCOUNT="${!AWS_ACCOUNT_TEMP_VAR}"
+
+# AWS OIDC Role ARN
+AWS_ROLE_NAME_TEMP_VAR="AWS_ROLE_NAME_${DEPLOY_ENV_U}"
+
+export AWS_OIDC_ROLE="arn:aws:iam::$AWS_ACCOUNT:role/${!AWS_ROLE_NAME_TEMP_VAR}"
+
+# AWS S3 bucket
+AWS_S3_BUCKET_TEMP_VAR="AWS_S3_BUCKET_${DEPLOY_ENV_U}"
+
+export AWS_S3_BUCKET="${!AWS_S3_BUCKET_TEMP_VAR}"

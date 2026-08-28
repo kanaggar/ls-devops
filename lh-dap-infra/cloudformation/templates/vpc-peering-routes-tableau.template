@@ -1,0 +1,59 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: VPC Peering connection routes
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the source VPC side of the peering connection
+    Default: /vpc/nonprod/id
+
+  RouteTableId1:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the destination VPC side of the peering connection
+    Default: /vpc/subnet/nonprod/route-table/database-az1/id
+
+  RouteTableId2:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ID of the destination VPC side of the peering connection
+    Default: /vpc/subnet/nonprod/route-table/database-az2/id
+
+  TableauVpcPeeringConnectionId:
+    Type: String
+    Description: The ID of the Tableau VPC peering connection.
+    Default: pcx-05f37c32e3a83500e
+
+  TableauCidr:
+    Type: String
+    Description: The CIDR space of the Workspaces VPC
+    Default: 172.16.80.0/24
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  DatabaseRouteTable1TableauCidr:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTableId1
+      DestinationCidrBlock: !Ref TableauCidr
+      VpcPeeringConnectionId: !Ref TableauVpcPeeringConnectionId
+
+  DatabaseRouteTable2TableauCidr:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref RouteTableId2
+      DestinationCidrBlock: !Ref TableauCidr
+      VpcPeeringConnectionId: !Ref TableauVpcPeeringConnectionId

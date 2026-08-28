@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "PrivateSubnetID",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/id"
+  },
+  {
+    "ParameterKey": "S3SecurityGroupID",
+    "ParameterValue": "/vpc/security-group/preprod/vpc-endpoint-s3"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupID",
+    "ParameterValue": "/glue/security-group/preprod/id"
+  },
+  {
+    "ParameterKey": "AvailabilityZone",
+    "ParameterValue": "us-east-1a"
+  }
+]

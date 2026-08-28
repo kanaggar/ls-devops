@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-preprod-sm-jde-oracle"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-preprod-gdc-jde-oracle"
+  },
+  {
+    "ParameterKey": "JdbcConnectionUrl",
+    "ParameterValue": "jdbc:oracle:thin://@vmjdlsjj23-pub.opc.oracleoutsourcing.com:1521/LFSPRD01.netmgggmb.vcnhdyha.oraclevcn.com"
+  },
+  {
+    "ParameterKey": "SubnetId",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/id"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/preprod/id"
+  }
+]

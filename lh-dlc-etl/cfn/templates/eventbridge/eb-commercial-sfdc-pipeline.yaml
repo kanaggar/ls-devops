@@ -1,0 +1,26 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for EventBridge Rulestep-function-scheduler-commercial-sfdc
+Resources:
+  Rulec03a7eb0:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: step-function-scheduler-commercial-sfdc
+      ScheduleExpression: cron(0 9 ? * TUE,THU *)
+      State: ENABLED
+      Description: it will trigger the step function on every Tuesday and Thrusday.
+      EventBusName: default
+      Targets:
+        - Id: Idce8e4955-d071-421e-9735-b6537e3f0cda
+          Arn:
+            Fn::Sub: >-
+              arn:${AWS::Partition}:states:${AWS::Region}:${AWS::AccountId}:stateMachine:lh-${Environment}-${DataProductName}-sf-etl-commercial-sfdc-pipeline
+          RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-eventbridge-sf-exec-role
+Parameters:
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"

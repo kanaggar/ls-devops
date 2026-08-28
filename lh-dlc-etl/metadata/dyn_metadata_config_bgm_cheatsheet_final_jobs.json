@@ -1,0 +1,19 @@
+[
+{
+ "ID-Key": "redshift-bgm_cheatsheet_final-proc_call",
+ "create_date": "2024-08-13 11:35:20",
+ "app_name": "PG_CALL_PROCEDURE_REDSHIFT",
+ "comment": "load cheatsheet_final staging, work and agg tables",
+ "ingestion_subject": "bgm_cheatsheet_final",
+ "is_active": "Y",
+ "procedure_to_call": "dwh.load_bgm_cheatsheet_final_stg_wrk_n_agg()",
+ "processing_zone": "redshift_proc_end",
+ "redshift_schema": "dwh",
+ "secret_name": "lh-{ENV}-sm-redshift-etl-user",
+ "secret_region_name": "{AWS_REGION_NAME}",
+ "source": "lh",
+ "target_table_name": "agg_cheatsheet_final_bgm_only",
+ "update_date": "024-08-13 11 11:35:20",
+ "wf_name": "lh-{ENV}-dlc-sf-etl-bgm-cheatsheet-final-pipeline"
+}
+]

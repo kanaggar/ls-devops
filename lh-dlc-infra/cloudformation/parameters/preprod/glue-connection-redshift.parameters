@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "SecretName",
+    "ParameterValue": "lh-preprod-sm-redshift-etl-user"
+  },
+  {
+    "ParameterKey": "JdbcConnectionName",
+    "ParameterValue": "lh-preprod-gdc-dwh-redshift"
+  },
+  {
+    "ParameterKey": "JdbcConnectionUrl",
+    "ParameterValue": "/redshift/preprod/jdbc-connection-url"
+  },
+  {
+    "ParameterKey": "PrivateSubnetId",
+    "ParameterValue": "/vpc/subnet/preprod/private-az1/id"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/preprod/id"
+  }
+]

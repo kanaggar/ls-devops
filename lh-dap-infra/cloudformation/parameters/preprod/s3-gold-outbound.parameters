@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "GoldOutboundBucketArn",
+    "ParameterValue": "/s3/gold-layer/outbound/preprod/arn"
+  },
+  {
+    "ParameterKey": "OutboundReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/gold-layer/outbound-role/preprod/name"
+  },
+  {
+    "ParameterKey": "OutboundReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/gold-layer/outbound-role/preprod/arn"
+  }
+]

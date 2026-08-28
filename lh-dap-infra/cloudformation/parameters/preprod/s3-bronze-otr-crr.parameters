@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "Layer",
+    "ParameterValue": "bronze"
+  },
+  {
+    "ParameterKey": "SrcLocation",
+    "ParameterValue": "to"
+  }
+]

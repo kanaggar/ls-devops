@@ -1,0 +1,40 @@
+[
+    {
+        "ID-Key": "lh-edicom-outbound",
+        "create_date": "2024-03-19 18:35:10",
+        "app_name": "EDICOM_OUTBOUND",
+        "file_name": "intg_indirect.csv",
+        "ingestion_subject": "edicom",
+        "is_active": "Y",
+        "override_output_table": "dwh.agg_jde_edicom",
+        "processing_zone": "redshift_proc_end",
+        "pullthrough_tableau_table": "",
+        "s3_bucket_name": "lh-{ENV}-gold-outbound-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "secret_name": "lh-{ENV}-sm-redshift-etl-user",
+        "secret_region_name": "{AWS_REGION_NAME}",
+        "sftp_target_location": "/Home/Lifescan ICDT/Files placed/",
+        "source": "lh",
+        "target_s3_path": "edicom_outbound",
+        "update_date": "2024-02-19 18:05:15",
+        "wf_name": ""
+       },
+       {
+        "ID-Key": "lh-kpmg-outbound",
+        "create_date": "2024-03-19 18:35:10",
+        "app_name": "KPMG_OUTBOUND",
+        "file_name": "jde_direct.csv",
+        "ingestion_subject": "kpmg",
+        "is_active": "Y",
+        "override_output_table": "dwh.fct_us_rtl_jde_direct",
+        "processing_zone": "redshift_proc_end",
+        "pullthrough_tableau_table": "",
+        "s3_bucket_name": "lh-{ENV}-gold-outbound-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "secret_name": "lh-{ENV}-sm-redshift-etl-user",
+        "secret_region_name": "{AWS_REGION_NAME}",
+        "sftp_target_location": "/Home/Lifescan ICDT/Files placed/",
+        "source": "lh",
+        "target_s3_path": "kpmg_outbound",
+        "update_date": "2024-02-19 18:05:15",
+        "wf_name": ""
+       }
+]

@@ -1,0 +1,58 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "DatabaseName",
+    "ParameterValue": "prod-dlc"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/prod/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnetIdAZ1",
+    "ParameterValue": "/vpc/subnet/prod/database-az1/id"
+  },
+  {
+    "ParameterKey": "DatabaseSubnetIdAZ2",
+    "ParameterValue": "/vpc/subnet/prod/database-az2/id"
+  },
+  {
+    "ParameterKey": "RedshiftRoleArn",
+    "ParameterValue": "/iam/silver-layer/redshift-rw-role/prod/arn"
+  },
+  {
+    "ParameterKey": "SecurityGroupParameterName",
+    "ParameterValue": "/redshift/security-group/prod/id"
+  },
+  {
+    "ParameterKey": "JdbcConnectionUrlParameterName",
+    "ParameterValue": "/redshift/prod/jdbc-connection-url"
+  },
+  {
+    "ParameterKey": "GlueSecurityGroupId",
+    "ParameterValue": "/glue/security-group/prod/id"
+  },
+  {
+    "ParameterKey": "WorkspacesVpcCidr",
+    "ParameterValue": "/workspaces/vpc/prod/cidr"
+  },
+  {
+    "ParameterKey": "TableauVpcCidr",
+    "ParameterValue": "172.16.112.0/20"
+  },
+  {
+    "ParameterKey": "IDAVpcCidr",
+    "ParameterValue": "10.191.11.29/32"
+  },
+  {
+    "ParameterKey": "RedshiftNodeCount",
+    "ParameterValue": "4"
+  },
+  {
+    "ParameterKey": "RedhshiftSpectrumRoleArn",
+    "ParameterValue": "/iam/bronze-layer/redshift-spectrum-role/arn"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "SNSTopicArnParameter",
+    "ParameterValue": "/sns/topic/operationssupport/prod/arn"
+  }
+]

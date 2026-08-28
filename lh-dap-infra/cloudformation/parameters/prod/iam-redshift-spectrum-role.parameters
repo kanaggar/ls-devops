@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "SrcLocation",
+    "ParameterValue": "to,pr,nb,st,fr"
+  }
+]

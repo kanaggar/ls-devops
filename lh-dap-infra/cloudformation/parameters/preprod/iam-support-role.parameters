@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/preprod/arn"
+  },
+  {
+    "ParameterKey": "RoleName",
+    "ParameterValue": "LFS_LH_PreProd_Support"
+  }
+]

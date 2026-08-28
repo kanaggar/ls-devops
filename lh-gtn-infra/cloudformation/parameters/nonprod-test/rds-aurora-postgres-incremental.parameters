@@ -1,0 +1,58 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "Repository",
+    "ParameterValue": "lifescan/gtnddl"
+  },
+   {
+    "ParameterKey": "Branch",
+    "ParameterValue": "develop"
+  },
+  {
+    "ParameterKey": "Owner",
+    "ParameterValue": "lifescan"
+  },
+  {
+    "ParameterKey": "BitBucketConnectionArn",
+    "ParameterValue": "/codestar/bitbucket/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "PrivateSubnet1Id",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az1/id"
+  },
+  {
+    "ParameterKey": "PrivateSubnet2Id",
+    "ParameterValue": "/vpc/subnet/nonprod-test/private-az2/id"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketName",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "CodeBuildArtifactBucketArn",
+    "ParameterValue": "/s3/codebuild/artifact-bucket/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "AuroraMasterSecretArn",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/nonprod-test/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserSecretArn",
+    "ParameterValue": "/rds/aurora-postgres/secret/arn/nonprod-test/gtn_app_user"
+  },
+  {
+    "ParameterKey": "AuroraMasterSecretName",
+    "ParameterValue": "/rds/aurora-postgres/secret/name/nonprod-test/master"
+  },
+  {
+    "ParameterKey": "GtnAppUserSecretName",
+    "ParameterValue": " /rds/aurora-postgres/secret/name/nonprod-test/gtn_app_user"
+  },
+  {
+    "ParameterKey": "ClusterSecurityGroupId",
+    "ParameterValue": "/rds/aurora-postgres/security-group/nonprod-test/id"
+  }
+]

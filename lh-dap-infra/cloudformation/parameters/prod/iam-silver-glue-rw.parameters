@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "SilverLayerReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/silver-layer/glue-rw-role/prod/name"
+  },
+  {
+    "ParameterKey": "SilverLayerReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/silver-layer/glue-rw-role/prod/arn"
+  }
+]

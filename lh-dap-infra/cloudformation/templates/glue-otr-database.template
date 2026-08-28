@@ -1,0 +1,18 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: Glue Catalog Database for OTR Spectrum
+Transform: AWS::LanguageExtensions
+Parameters:
+  SrcLocation:
+    Type: CommaDelimitedList
+    Description: List of source locations
+    Default: to
+Resources:
+  'Fn::ForEach::Iterator':
+    - Location
+    - !Ref SrcLocation
+    - 'GlueDb${Location}':
+        Type: AWS::Glue::Database
+        Properties:
+          CatalogId: !Ref "AWS::AccountId"
+          DatabaseInput: 
+            Name: !Sub otr_spectrum_${Location}

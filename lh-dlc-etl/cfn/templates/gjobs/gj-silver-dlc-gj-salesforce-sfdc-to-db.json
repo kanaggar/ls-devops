@@ -1,0 +1,60 @@
+{
+"Parameters":
+   {
+    "Environment": {
+      "Type": "String",
+      "Description": "This is a sample parameter",
+      "Default": "nonprod"
+    },
+	"DataProductName": {
+      "Type": "String",
+      "Description": "This is a sample parameter",
+      "Default": "dlc"
+    }
+  },
+   "Resources":{
+      "glueetl":{
+         "Type":"AWS::Glue::Job",
+         "Properties":{
+            "Command":{
+               "Name":"glueetl",
+               "PythonVersion":"3",
+               "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/lh-silver-gj-salesforce-sfdc-to-db.py"}
+            },
+            "DefaultArguments":{
+               "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+               "--ENV":{"Fn::Sub": "${Environment}"},
+			   "--config_key": "salesforce-sfdc_order-silver_load",
+			   "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db"
+                    },
+			   "--extra-py-files": {
+                        "Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/silver/salesforce_sfdc_json_to_csv.py"
+                    },
+			   
+               "--enable-continuous-cloudwatch-log":"true",
+               "--enable-glue-datacatalog":"true",
+               "--enable-job-insights":"true",
+               "--enable-metrics":"true",
+               "--enable-spark-ui":"true",
+               "--job-bookmark-option":"job-bookmark-disable",
+               "--job-language":"python",
+               "--spark-event-logs-path":{"Fn::Sub":"s3://aws-glue-assets-${Environment}-${AWS::AccountId}-${AWS::Region}/sparkHistoryLogs/"}
+            },
+            "Description":"Job to convert json data to csv data",
+            "ExecutionClass":"STANDARD",
+            "ExecutionProperty":{
+               "MaxConcurrentRuns":10
+            },
+            "GlueVersion":"4.0",
+            "MaxRetries":0,
+            "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-salesforce-sfdc-to-db"},
+            "NumberOfWorkers":2,
+            "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+            "Timeout":280,
+            "WorkerType":"G.8X",
+            "Tags" : {"ENV":{"Fn::Sub": "${Environment}"},"JOB_TYPE":"bronze_to_silver_conversion"}
+         }
+      }
+   }
+}

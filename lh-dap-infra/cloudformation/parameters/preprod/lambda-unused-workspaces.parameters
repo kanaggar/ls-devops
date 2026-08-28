@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "ObjectKey",
+    "ParameterValue": "unused_workspaces_pre_prod.zip"
+  }
+]

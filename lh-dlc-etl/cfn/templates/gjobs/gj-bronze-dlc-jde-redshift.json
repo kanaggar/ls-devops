@@ -1,0 +1,68 @@
+{
+"Parameters":
+{
+    "Environment": {
+      "Type": "String",
+      "Description": "This is a sample parameter",
+      "Default": "nonprod"
+    },
+	"DataProductName": {
+      "Type": "String",
+      "Description": "This is a sample parameter",
+      "Default": "dlc"
+    }
+  },
+   "Resources":{
+      "glueetl":{
+         "Type":"AWS::Glue::Job",
+         "Properties":{
+            "Command":{
+               "Name":"glueetl",
+               "PythonVersion":"3",
+               "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/bronze/lh-bronze-dlc-gj-jde-data-extraction.py"}
+            },
+			"Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-jde-oracle"
+                        }
+                    ]
+                },
+            "DefaultArguments":{
+               "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+               "--ENV":{"Fn::Sub": "${Environment}"},
+			   "--config_key": "jde_redshift_event_bronze_load",
+			   "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction"
+                    },
+			   "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py"
+                    },
+			   
+               "--enable-continuous-cloudwatch-log":"true",
+               "--enable-glue-datacatalog":"true",
+               "--enable-job-insights":"true",
+               "--enable-metrics":"true",
+               "--enable-spark-ui":"true",
+               "--job-bookmark-option":"job-bookmark-disable",
+               "--job-language":"python",
+               "--extra-jars":{ "Fn::Sub" : "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/dependencies/jde/ojdbc8.jar,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/dependencies/jde/oraclepki-21.7.0.0.jar,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/dependencies/jde/osdt_cert-21.7.0.0.jar,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/dependencies/jde/osdt_core-21.7.0.0.jar"},
+               "--extra-files":{ "Fn::Sub" : "s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/ewallet.p12,s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/cwallet.sso,s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/tnsnames.ora,s3://lh-${Environment}-configs-${AWS::Region}-${AWS::AccountId}/certs/jde/wallet/sqlnet.ora"},
+               "--spark-event-logs-path":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/sparkHistoryLogs/"}
+            },
+            "Description":"it will Extract JDE table contents , using DB query execution",
+            "ExecutionClass":"STANDARD",
+            "ExecutionProperty":{
+               "MaxConcurrentRuns":15
+            },
+            "GlueVersion":"4.0",
+            "MaxRetries":0,
+            "Name":{"Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-jde-data-extraction"},
+            "NumberOfWorkers":8,
+            "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"},
+            "Timeout":280,
+            "WorkerType":"G.2X"
+         }
+      }
+   }
+}

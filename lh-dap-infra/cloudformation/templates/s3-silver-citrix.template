@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket for silver layer citrix data
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  BronzeCitrixBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the silver layer data bucket name
+    Default: /s3/silver-layer/citrix/nonprod/name
+
+  BronzeCitrixBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the silver layer data bucket ARN
+    Default:  /s3/silver-layer/citrix/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  BronzeCitrixBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-silver-citrix-${AWS::Region}-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-silver-citrix-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  BucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the citrix silver data bucket name
+      Name: !Ref BronzeCitrixBucketNameParameterName
+      Value: !Sub lh-${Environment}-silver-citrix-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref BronzeCitrixBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the citrix silver layer bucket ARN
+      Name: !Ref BronzeCitrixBucketArnParameterName
+      Value: !GetAtt BronzeCitrixBucket.Arn
+      Tags:
+        Name: !Ref BronzeCitrixBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  BronzeCitrixBucketName:
+    Description: A reference to the citrix silver data bucket name
+    Value: !Ref BronzeCitrixBucket
+
+  BronzeCitrixBucketArn:
+    Description: A reference to the citrix silver data bucket ARN
+    Value: !GetAtt BronzeCitrixBucket.Arn

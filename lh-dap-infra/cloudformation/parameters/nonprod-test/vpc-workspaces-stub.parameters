@@ -1,0 +1,22 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "VpcIdParameterName",
+    "ParameterValue": "/workspaces/vpc/nonprod-test/id"
+  },
+  {
+    "ParameterKey": "VpcCidrParameterName",
+    "ParameterValue": "/workspaces/vpc/nonprod-test/cidr"
+  },
+  {
+    "ParameterKey": "SubnetId1ParameterName",
+    "ParameterValue": "/workspaces/vpc/subnet/nonprod-test/public-az1/id"
+  },
+  {
+    "ParameterKey": "SubnetId2ParameterName",
+    "ParameterValue": "/workspaces/vpc/subnet/nonprod-test/public-az2/id"
+  }
+]

@@ -1,0 +1,560 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-sfe-distributor-market-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+                "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-usa-pipeline",
+                    "--app_name": "SFE_USA_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                },
+                "Next": "Parallel"
+                },
+                "Parallel": {
+                "Type": "Parallel",
+                "Next": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_sell_out",
+                "Branches": [
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_bundle",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_bundle": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bundles-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_bundle"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_bundle": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bundles-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_bundle"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_bundle": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_bundle_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_bundle"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_bundle": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bundles-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_bundle"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_bundle": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_bundle_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_bp_sell_in",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_bp_sell_in": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bp_sell_in-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_bp_sell_in"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_bp_sell_in": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bp_sell_in-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_bp_sell_in"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_bp_sell_in": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_bp_sell_in_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_bp_sell_in"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_bp_sell_in": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bp_sell_in-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_bp_sell_in"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_bp_sell_in": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_bp_sell_in_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_bp_sell_out",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_bp_sell_out": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bp_sell_out-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_bp_sell_out"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_bp_sell_out": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bp_sell_out-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_bp_sell_out"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_bp_sell_out": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_bp_sell_out_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_bp_sell_out"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_bp_sell_out": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_bp_sell_out-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_bp_sell_out"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_bp_sell_out": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_bp_sell_out_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_master",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_master": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_master-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_master"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_master": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_master-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_master"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_master": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_master_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_master"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_master": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_master-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_master"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_master": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_master_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_inventory",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_inventory": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_inventory-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_inventory"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_inventory": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_inventory-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_inventory"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_inventory": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_inventory_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_inventory"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_inventory": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_inventory-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_inventory"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_inventory": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_inventory_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_sell_in_def",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_sell_in_def": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_sell_in_deferral-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_sell_in_def"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_sell_in_def": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_sell_in_deferral-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_sell_in_def"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_sell_in_def": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_sell_in_deferral_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_sell_in_def"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_sell_in_def": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_sell_in_deferral-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_sell_in_def"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_sell_in_def": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_sell_in_deferral_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    },
+                    {
+                    "StartAt": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_inventory_destroy",
+                    "States": {
+                        "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_inventory_destroy": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_inventory_destroy_files-bronze_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_inventory_destory"
+                        },
+                        "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_inventory_destory": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_inventory_destroy_files-silver_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_inventory_destroy"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_inventory_destroy": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_inventory_destroy_truncate-proc_call"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_inventory_destroy"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_inventory_destroy": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                            "Arguments": {
+                            "--config_key": "citrix-distributor_market_inventory_destroy_files-gold_load"
+                            }
+                        },
+                        "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_inventory_destroy"
+                        },
+                        "lh-${Environment}-gold-${DataProductName}-gj-citrix-base_distributor_market_inventory_destroy": {
+                        "Type": "Task",
+                        "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                        "Parameters": {
+                            "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                            "Arguments": {
+                            "--config_key": "redshift-citrix_distributor_market_inventory_destroy_base-proc_call"
+                            }
+                        },
+                        "End": true
+                        }
+                    }
+                    }
+                ]
+                },
+                "lh-${Environment}-bronze-${DataProductName}-gj-citrix-distributor_market_sell_out": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-dm",
+                    "Arguments": {
+                    "--config_key": "citrix-distributor_market_so-bronze_load"
+                    }
+                },
+                "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_sell_out"
+                },
+                "lh-${Environment}-silver-${DataProductName}-gj-citrix-distributor_market_sell_out": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-silver-${DataProductName}-gj-distributor-market",
+                    "Arguments": {
+                    "--config_key": "citrix-distributor_market_so-silver_load"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_sell_out"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-citrix-truncate_distributor_market_sell_out": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-citrix_distributor_market_sell_out_truncate-proc_call"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_sell_out"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-citrix-distributor_market_sell_out": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                    "Arguments": {
+                    "--config_key": "citrix-distributor_market_so-gold_load"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_distributor_market_stage_load"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_distributor_market_stage_load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-citrix_distributor_market_stage_load-proc_call"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_distributor_market_fact"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_distributor_market_fact": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-citrix_distributor_market_fact-proc_call"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_distributor_market_reporting"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_distributor_market_reporting": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-citrix_distributor_market_reporting-proc_call"
+                    }
+                },
+                "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-sfe-usa-pipeline",
+                    "--app_name": "SFE_USA_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                },
+                "End": true
+                }
+            }
+        }           

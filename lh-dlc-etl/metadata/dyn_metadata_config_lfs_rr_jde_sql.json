@@ -1,0 +1,72 @@
+[
+    {
+        "ID-Key": "jde_lfs_rr_jde_sql_bronze_load",
+        "create_date": "2024-08-15",
+        "app_name": "jde_lfs_rr_jde_sql",
+        "ingestion_subject": "lfs_rr_jde_sql",
+        "is_active": "Y",
+        "processing_zone": "raw_end",
+        "raw_pickup_location": "raw zone",
+        "raw_s3_bucket_name": "lh-{ENV}-bronze-jde-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "raw_s3_folder_name": "jde-dlc/bronze-files",
+        "region_name": "{AWS_REGION_NAME}",
+        "s3_query_file_bucket": "lh-{ENV}-gj-script-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "s3_query_file_folder": "dlcApp/sql_scripts/jde",
+        "secret_name": "lh-{ENV}-sm-jde-oracle",
+        "source": "jde",
+        "source_location": "JDE-Oracle DB",
+        "wf_name": "lh-{ENV}-dlc-lfs-rr-etl-jde-to-redshift-pipeline"
+       },
+       {
+        "ID-Key": "jde_lfs_rr_ps_jde_sql_bronze_load",
+        "create_date": "2024-08-18",
+        "app_name": "jde_lfs_rr_ps_jde_sql",
+        "ingestion_subject": "lfs_rr_ps_jde_sql",
+        "is_active": "Y",
+        "processing_zone": "raw_end",
+        "raw_pickup_location": "raw zone",
+        "raw_s3_bucket_name": "lh-{ENV}-bronze-jde-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "raw_s3_folder_name": "jde-dlc/bronze-files",
+        "region_name": "{AWS_REGION_NAME}",
+        "s3_query_file_bucket": "lh-{ENV}-gj-script-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "s3_query_file_folder": "dlcApp/sql_scripts/jde",
+        "secret_name": "lh-{ENV}-sm-jde-oracle",
+        "source": "jde",
+        "source_location": "JDE-Oracle DB",
+        "wf_name": "lh-{ENV}-dlc-lfs-rr-etl-jde-to-redshift-pipeline"
+       },
+       {
+        "ID-Key": "jde_lfs_rr_jde_sql_silver_load",
+        "create_date": "2024-08-18",
+        "app_name": "jde_lfs_rr_jde_sql",
+        "is_active": "Y",
+        "jde_output_bucket": "lh-{ENV}-silver-jde-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "jde_output_prefix": "jde-dlc/silver-files"
+       },
+       {
+        "ID-Key": "jde_lfs_rr_ps_jde_sql_silver_load",
+        "create_date": "2024-08-19",
+        "app_name": "jde_lfs_rr_ps_jde_sql",
+        "is_active": "Y",
+        "jde_output_bucket": "lh-{ENV}-silver-jde-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "jde_output_prefix": "jde-dlc/silver-files"
+       },
+       {
+        "ID-Key": "jde_lfs_rr_jde_sql_gold_load",
+        "create_date": "2024-08-19",
+        "is_active": "Y",
+        "jde_silver_file_bucket": "lh-{ENV}-silver-jde-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "jde_silver_file_prefix": "jde-dlc/silver-files",
+        "redshift_secret_name": "lh-{ENV}-sm-redshift-etl-user",
+        "redshift_connection_name": "lh-{ENV}-gdc-dwh-redshift"
+       },
+       {
+        "ID-Key": "jde_lfs_rr_ps_jde_sql_gold_load",
+        "create_date": "2024-08-19",
+        "is_active": "Y",
+        "jde_silver_file_bucket": "lh-{ENV}-silver-jde-{AWS_REGION_NAME}-{AWS_ACCOUNT_ID}",
+        "jde_silver_file_prefix": "jde-dlc/silver-files",
+        "redshift_secret_name": "lh-{ENV}-sm-redshift-etl-user",
+        "redshift_connection_name": "lh-{ENV}-gdc-dwh-redshift"
+       }
+]

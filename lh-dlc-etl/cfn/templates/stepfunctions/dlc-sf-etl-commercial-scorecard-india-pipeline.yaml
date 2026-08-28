@@ -1,0 +1,335 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-commercial-scorecard-india-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+          "Comment": "A state machine to orchestrate DLC pipeline",
+          "StartAt": "Workflow started successfully",
+          "States": {
+            "Workflow started successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "STARTED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-commercial-scorecard-india-pipeline",
+                  "--app_name": "COMMERCIAL_SCORECARD_INDIA_PIPELINE_SUCCESS_NOTIFICATION_START"
+                }
+              },
+              "Next": "Parallel"
+            },
+            "Parallel": {
+              "Type": "Parallel",
+              "Branches": [
+                {
+                  "StartAt": "commercial_scorecard_india_target-bronze_load",
+                  "States": {
+                    "commercial_scorecard_india_target-bronze_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_target-bronze_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_target-silver_load"
+                    },
+                    "commercial_scorecard_india_target-silver_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_target-silver_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_target-gold_load"
+                    },
+                    "commercial_scorecard_india_target-gold_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_target-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "commercial_scorecard_india_coaching-bronze_load",
+                  "States": {
+                    "commercial_scorecard_india_coaching-bronze_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_coaching-bronze_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_coaching-silver_load"
+                    },
+                    "commercial_scorecard_india_coaching-silver_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_coaching-silver_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_coaching-gold_load"
+                    },
+                    "commercial_scorecard_india_coaching-gold_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_coaching-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "commercial_scorecard_india_presto_activity-bronze_load",
+                  "States": {
+                    "commercial_scorecard_india_presto_activity-bronze_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_presto_activity-bronze_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_presto_activity-silver_load"
+                    },
+                    "commercial_scorecard_india_presto_activity-silver_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_presto_activity-silver_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_presto_activity-gold_load"
+                    },
+                    "commercial_scorecard_india_presto_activity-gold_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_presto_activity-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "commercial_scorecard_india_retail-bronze_load",
+                  "States": {
+                    "commercial_scorecard_india_retail-bronze_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_retail-bronze_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_retail-silver_load"
+                    },
+                    "commercial_scorecard_india_retail-silver_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_retail-silver_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_retail-gold_load"
+                    },
+                    "commercial_scorecard_india_retail-gold_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_retail-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "commercial_scorecard_india_territory_mapping-bronze_load",
+                  "States": {
+                    "commercial_scorecard_india_territory_mapping-bronze_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_territory_mapping-bronze_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_territory_mapping-silver_load"
+                    },
+                    "commercial_scorecard_india_territory_mapping-silver_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_territory_mapping-silver_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_territory_mapping-gold_load"
+                    },
+                    "commercial_scorecard_india_territory_mapping-gold_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_territory_mapping-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                },
+                {
+                  "StartAt": "commercial_scorecard_india_universe-bronze_load",
+                  "States": {
+                    "commercial_scorecard_india_universe-bronze_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_universe-bronze_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_universe-silver_load"
+                    },
+                    "commercial_scorecard_india_universe-silver_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_universe-silver_load"
+                        }
+                      },
+                      "Next": "commercial_scorecard_india_universe-gold_load"
+                    },
+                    "commercial_scorecard_india_universe-gold_load": {
+                      "Type": "Task",
+                      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                      "Parameters": {
+                        "JobName": "lh-${Environment}-gold-${DataProductName}-gj-citrix-commercial-scorecard-india",
+                        "Arguments": {
+                          "--config_key": "citrix-commercial_scorecard_india_universe-gold_load"
+                        }
+                      },
+                      "End": true
+                    }
+                  }
+                }
+              ],
+              "Next": "redshift-commercial_scorecard_india_stage_insert-proc_call"
+            },
+            "redshift-commercial_scorecard_india_stage_insert-proc_call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-commercial-scorecard-india",
+                "Arguments": {
+                  "--config_key": "redshift-commercial_scorecard_india_stage_insert-proc_call"
+                }
+              },
+              "Next": "redshift-commercial_scorecard_india_fact_how_well_do_i_work-proc_call"
+            },
+            "redshift-commercial_scorecard_india_fact_how_well_do_i_work-proc_call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-commercial-scorecard-india",
+                "Arguments": {
+                  "--config_key": "redshift-commercial_scorecard_india_fact_how_well_do_i_work-proc_call"
+                }
+              },
+              "Next": "redshift-commercial_scorecard_india_fact_results_i_achieve-proc_call"
+            },
+            "redshift-commercial_scorecard_india_fact_results_i_achieve-proc_call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-commercial-scorecard-india",
+                "Arguments": {
+                  "--config_key": "redshift-commercial_scorecard_india_fact_results_i_achieve-proc_call"
+                }
+              },
+              "Next": "redshift-commercial_scorecard_india_in_aggregate-proc_call"
+            },
+            "redshift-commercial_scorecard_india_in_aggregate-proc_call": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun.sync",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-commercial-scorecard-india",
+                "Arguments": {
+                  "--config_key": "redshift-commercial_scorecard_india_in_aggregate-proc_call"
+                }
+              },
+              "Next": "Workflow ended successfully"
+            },
+            "Workflow ended successfully": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::glue:startJobRun",
+              "Parameters": {
+                "JobName": "lh-${Environment}-gj-success-notification",
+                "Arguments": {
+                  "--ENV": "${Environment}",
+                  "--job_name": "lh-${Environment}-gj-success-notification",
+                  "--action": "ENDED_SUCCESSFULLY",
+                  "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-commercial-scorecard-india-pipeline",
+                  "--app_name": "COMMERCIAL_SCORECARD_INDIA_PIPELINE_SUCCESS_NOTIFICATION_END"
+                }
+              },
+              "End": true
+            }
+          }
+        }

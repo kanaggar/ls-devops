@@ -1,0 +1,73 @@
+{
+    "Parameters": {
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "gtn"
+        },
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter",
+            "Default": "nonprod"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/raw/lfs-gj-raw-ctx-file-essbase.py"
+                    }
+                },
+                "DefaultArguments": {
+                    "--config_key_prefix": "citrix_essbase",
+                    "--config_table_name": {
+                        "Fn::Sub": "lh-${Environment}-ddb-gtn-data-pipeline-config"
+                    },
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-essbase"
+                    },
+                    "--log_table_name": {
+                        "Fn::Sub": "lh-${Environment}-ddb-gtn-execution-log"
+                    },
+                    "--process_folder": "one_touch_strips_invoices,one_touch_invoices_dc,one_touch_invoices",
+                    "--s3_bucket_name": {
+                        "Fn::Sub": "lh-${Environment}-bronze-citrix-${AWS::Region}-${AWS::AccountId}"
+                    },
+                    "--s3_path": "Essbase/SalesUnits KPI/",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/lfs_gj_ctx_file_util.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/sftp_citrix_common.py"
+                    },
+                    "--job-language": "python",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                },
+                "Description": "Job to Proc from sftp to s3",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 1
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 0.0625,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-bronze-${DataProductName}-gj-ctx-file-essbase"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-bronze-iam-glue-rw-role"
+                },
+                "Timeout": 121,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "citrix_to_raw_load"
+                }
+            }
+        }
+    }
+}

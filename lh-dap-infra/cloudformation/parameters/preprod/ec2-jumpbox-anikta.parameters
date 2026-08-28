@@ -1,0 +1,10 @@
+[
+  {
+    "ParameterKey": "ImageId",
+    "ParameterValue": "ami-04132f301c3e4f138"
+  },
+  {
+    "ParameterKey": "KeyPairName",
+    "ParameterValue": "anikta"
+  }
+]

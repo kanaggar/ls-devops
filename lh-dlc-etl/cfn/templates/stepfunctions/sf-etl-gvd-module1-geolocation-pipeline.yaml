@@ -1,0 +1,112 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-gvd-module1-geolocation-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+        {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+                "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-gvd-module1-geolocation-pipeline",
+                    "--app_name": "GVD_MODULE1_GEOLOCATION_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                },
+                "Next": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-gvd_module1_geo_location"
+                },
+                "lh-${Environment}-bronze-${DataProductName}-gj-citrix-gvd_module1_geo_location": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                    "Arguments": {
+                    "--config_key": "citrix-gvd_module1_geo_location-bronze_load"
+                    }
+                },
+                "Next": "lh-${Environment}-silver-${DataProductName}-gj-citrix-gvd_module1_geo_location"
+                },
+                "lh-${Environment}-silver-${DataProductName}-gj-citrix-gvd_module1_geo_location": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-gvd-module1",
+                    "Arguments": {
+                    "--config_key": "citrix-gvd_module1_geo_location-silver_load"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_gvd_module1_geolocation_truncate"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_gvd_module1_geolocation_truncate": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module1_geolocation_truncate-proc_call"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-citrix-gvd_module1_geo_location"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-citrix-gvd_module1_geo_location": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                    "Arguments": {
+                    "--config_key": "citrix-gvd_module1_geo_location-gold_load"
+                    }
+                },
+                "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_gvd_module1_geolocation_stage_load"
+                },
+                "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call-citrix_gvd_module1_geolocation_stage_load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                    "Arguments": {
+                    "--config_key": "redshift-citrix_gvd_module1_geolocation_stage_load-proc_call"
+                    }
+                },
+                "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-gvd-module1-geolocation-pipeline",
+                    "--app_name": "GVD_MODULE1_GEOLOCATION_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                },
+                "End": true
+                }
+            }
+            }       

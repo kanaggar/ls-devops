@@ -1,0 +1,133 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: IAM role that allows notifications to be sent from AWS Glue jobs
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  NotifyReadWriteRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the role name
+    Default: /iam/glue/notify-rw-role/nonprod/name
+
+  NotifyReadWriteRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the role ARN
+    Default: /iam/glue/notify-rw-role/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  NotifyReadWriteRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-glue-notify-rw-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to redshift
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSGlueServiceRole
+      Policies:
+        - PolicyName: AWSGlueServicePolicyCustom
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+            - Effect: Allow
+              Action:
+              - glue:*
+              - iam:ListRolePolicies
+              - iam:GetRole
+              - iam:GetRolePolicy
+              - cloudwatch:PutMetricData
+              Resource: "*"
+            - Effect: Allow
+              Action:
+              - s3:GetBucketLocation
+              - s3:ListBucket
+              - s3:ListAllMyBuckets
+              - s3:GetBucketAcl
+              - s3:GetObject
+              - s3:PutObject
+              - s3:DeleteObject
+              Resource:
+              - arn:aws:s3:::lh*gj-script*/*
+              - arn:aws:s3:::lh*gj-script*
+              - arn:aws:s3:::lh*temp*
+              - arn:aws:s3:::lh*temp*/*
+            - Effect: Allow
+              Action:
+              - logs:CreateLogGroup
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              Resource:
+              - arn:aws:logs:*:*:/aws-glue/*
+            - Effect: Allow
+              Action:
+              - sns:ListTopics
+              Resource:
+              - arn:aws:sns:*
+            - Effect: Allow
+              Action:
+              - sns:Publish
+              Resource:
+              - arn:aws:sns:*:*:lh-*-sns-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-topic-success
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-failure
+              - arn:aws:sns:*:*:lh-*-sns-gtn-topic-success
+
+  NotifyReadWriteRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer read/write role name
+      Name: !Ref NotifyReadWriteRoleNameParameterName
+      Value: !Sub lh-${Environment}-glue-notify-rw-role
+      Tags:
+        Name: !Ref NotifyReadWriteRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  NotifyReadWriteRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer read/write role ARN
+      Name: !Ref NotifyReadWriteRoleArnParameterName
+      Value: !GetAtt NotifyReadWriteRole.Arn
+      Tags:
+        Name: !Ref NotifyReadWriteRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Gold layer glue read/write role name
+    Value: !GetAtt NotifyReadWriteRole.Arn
+
+  RoleName:
+    Description: Gold layer glue read/write role ARN
+    Value: !Ref NotifyReadWriteRole

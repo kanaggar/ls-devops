@@ -1,0 +1,79 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for env",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/gj_dw_lh_table_compare.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-dwh-redshift"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--TempDir": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"
+                    },
+                    "--enable-glue-datacatalog": "false",
+                    "--enable-job-insights": "true",
+                    "--config_key": "dw_lh_table_compare",
+                    "--ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "--SSM_PARAMETER_NAME": {
+                        "Fn::Sub": "/redshift/${Environment}/jdbc-connection-url"
+                    },
+                    "--additional-python-modules": "paramiko==2.8.0",
+                    "--extra-py-files": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/dw_lh_table_compare.py"
+                    },
+                    "--JOB_NAME": {
+                        "Fn::Sub": "lh-${Environment}-gj-dw-lh-table-compare"
+                    },
+                    "--TABLE_TO_COMPARE": "rdb.dm_order_stage",
+                    "--SYSTEM_NAME": "N/A"
+                },
+                "Description": "Job to compare datalake and lakehouse table",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 6
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 1,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-gj-dw-lh-table-compare"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-outbound-iam-rw-role"
+                },
+                "Timeout": 240,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    },
+                    "JOB_TYPE": "dw_lh_table_compare"
+                }
+            }
+        }
+    }
+}

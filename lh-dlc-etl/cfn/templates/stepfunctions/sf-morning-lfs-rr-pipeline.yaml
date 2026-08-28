@@ -1,0 +1,216 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "eThis is a sample parameter for Data Product Name"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-morning-lfs-rr-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "Workflow started successfully",
+              "States": {
+                "Workflow started successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-morning-lfs-rr-pipeline",
+                      "--app_name": "LFS_RR_MORNING_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "consensus_forecast_bronze_load",
+                      "States": {
+                        "consensus_forecast_bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-sftp-latestfiles",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_consensus_forecast-bronze_load"
+                            }
+                          },
+                          "Next": "consensus_forecast_silver_load"
+                        },
+                        "consensus_forecast_silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_consensus_forecast-silver_load"
+                            }
+                          },
+                          "Next": "consensus_forecast_gold_load"
+                        },
+                        "consensus_forecast_gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_consensus_forecast-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "forecast_detail_bronze_load",
+                      "States": {
+                        "forecast_detail_bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-sftp-latestfiles",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_forecast_detail-bronze_load"
+                            }
+                          },
+                          "Next": "forecast_detail_silver_load"
+                        },
+                        "forecast_detail_silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_forecast_detail-silver_load"
+                            }
+                          },
+                          "Next": "forecast_detail_gold_load"
+                        },
+                        "forecast_detail_gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_forecast_detail-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "independent_demand_bronze_load",
+                      "States": {
+                        "independent_demand_bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-sftp-latestfiles",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_independent_demand-bronze_load"
+                            }
+                          },
+                          "Next": "independent_demand_silver_load"
+                        },
+                        "independent_demand_silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_independent_demand-silver_load"
+                            }
+                          },
+                          "Next": "independent_demand_gold_load"
+                        },
+                        "independent_demand_gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_independent_demand-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "part_customer_bronze_load",
+                      "States": {
+                        "part_customer_bronze_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-bronze-dlc-gj-sftp-latestfiles",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_part_customer-bronze_load"
+                            }
+                          },
+                          "Next": "part_customer_silver_load"
+                        },
+                        "part_customer_silver_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-silver-dlc-gj-s3-copy-csv",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_part_customer-silver_load"
+                            }
+                          },
+                          "Next": "part_customer_gold_load"
+                        },
+                        "part_customer_gold_load": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "lh-${Environment}-gold-dlc-gj",
+                            "Arguments": {
+                              "--config_key": "sftp-lfs_rr_part_customer-gold_load"
+                            }
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "ENDED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-morning-lfs-rr-pipeline",
+                      "--app_name": "LFS_RR_MORNING_PIPELINE_SUCCESS_NOTIFICATION_END"
+                    }
+                  },
+                  "End": true
+                }
+              }
+            }
+ 

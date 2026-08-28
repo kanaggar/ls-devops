@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket that stores AWS Glue scripts
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  GlueScriptsBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket name
+    Default: /s3/glue/scripts/nonprod/name
+
+  GlueScriptsBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue artifacts bucket ARN
+    Default: /s3/glue/scripts/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  GlueScriptsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  ArtifactBucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the AWS Glue scripts bucket name
+      Name: !Ref GlueScriptsBucketNameParameterName
+      Value: !Sub lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref GlueScriptsBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  ArtifactBucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the AWS Glue scripts bucket ARN
+      Name: !Ref GlueScriptsBucketArnParameterName
+      Value: !GetAtt GlueScriptsBucket.Arn
+      Tags:
+        Name: !Ref GlueScriptsBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  GlueScriptsBucket:
+    Description: A reference to the AWS Glue scripts bucket
+    Value: !Ref GlueScriptsBucket
+
+  GlueScriptsBucketArn:
+    Description: A reference to the AWS Glue scripts bucket ARN
+    Value: !GetAtt GlueScriptsBucket.Arn

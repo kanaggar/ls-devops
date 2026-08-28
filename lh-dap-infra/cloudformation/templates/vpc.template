@@ -1,0 +1,915 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description:  This template deploys a VPC, with a pair of public and private subnets spread
+  across two Availability Zones. It deploys an internet gateway, with a default
+  route on the public subnets. It deploys a pair of NAT gateways (one in each AZ),
+  and default routes for them in the private subnets. Generated VPC identifiers are published
+  to SSM Parameter Store.
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  VpcCIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for this VPC
+    Default: 172.16.0.0/16
+
+  PublicSubnet1CIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for the public subnet in the first Availability Zone
+    Default: 172.16.1.0/24
+
+  PublicSubnet2CIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for the public subnet in the second Availability Zone
+    Default: 172.16.2.0/24
+
+  PrivateSubnet1CIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for the private subnet in the first Availability Zone
+    Default: 172.16.3.0/24
+
+  PrivateSubnet2CIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for the private subnet in the second Availability Zone
+    Default: 172.16.4.0/24
+
+  DatabaseSubnet1CIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for the private subnet in the first Availability Zone
+    Default: 172.16.3.0/24
+
+  DatabaseSubnet2CIDR:
+    Type: String
+    Description: Please enter the IP range (CIDR notation) for the private subnet in the second Availability Zone
+    Default: 172.16.4.0/24
+
+  NatGateway1EIPAllocationId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The first Elastic IP address reserved for VPC NAT Gateway
+    Default: /vpc/eip/nat-gateway-1/nonprod/allocation-id
+
+  NatGateway2EIPAllocationId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The second Elastic IP address reserved for VPC NAT Gateway
+    Default: /vpc/eip/nat-gateway-2/nonprod/allocation-id
+
+  VpcIdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC ID
+    Default: /vpc/nonprod/id
+
+  VpcCidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC CIDR
+    Default: /vpc/nonprod/cidr
+
+  PublicSubnet1IdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC public subnet ID for AZ1
+    Default: /vpc/subnet/nonprod/public-az1/id
+
+  PublicSubnet2IdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC public subnet ID for AZ2
+    Default: /vpc/subnet/nonprod/public-az2/id
+
+  PrivateSubnet1IdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC private subnet ID for AZ1
+    Default: /vpc/subnet/nonprod/private-az1/id
+
+  PrivateSubnet2IdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC private subnet ID for AZ2
+    Default: /vpc/subnet/nonprod/private-az2/id
+
+  DatabaseSubnet1IdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC private subnet ID for AZ1
+    Default: /vpc/subnet/nonprod/database-az1/id
+
+  DatabaseSubnet2IdParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC private subnet ID for AZ2
+    Default: /vpc/subnet/nonprod/database-az2/id
+
+  PublicSubnet1CidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC public subnet CIDR for AZ1
+    Default: /vpc/subnet/nonprod/public-az1/cidr
+
+  PublicSubnet2CidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC public subnet CIDR for AZ2
+    Default: /vpc/subnet/nonprod/public-az2/cidr
+
+  PrivateSubnet1CidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC private subnet CIDR for AZ1
+    Default: /vpc/subnet/nonprod/private-az1/cidr
+
+  PrivateSubnet2CidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC private subnet CIDR for AZ2
+    Default: /vpc/subnet/nonprod/private-az2/cidr
+
+  DatabaseSubnet1CidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC database subnet CIDR for AZ1
+    Default: /vpc/subnet/nonprod/database-az1/cidr
+
+  DatabaseSubnet2CidrParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC database subnet CIDR for AZ2
+    Default: /vpc/subnet/nonprod/database-az2/cidr
+
+  DatabaseRouteTable1ParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC database route table ID for AZ1
+    Default: /vpc/subnet/nonprod/route-table/database-az1/id
+
+  DatabaseRouteTable2ParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the VPC database route table ID for AZ1
+    Default: /vpc/subnet/nonprod/route-table/database-az2/id
+
+  SecretsManagerVpcEndpointSecurityGroupParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS Secrets Manager VPC Endpoint
+    Default: /vpc/security-group/nonprod/vpc-endpoint-secretsmanager
+
+  S3VpcEndpointSecurityGroupParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS Secrets Manager VPC Endpoint
+    Default: /vpc/security-group/nonprod/vpc-endpoint-s3
+
+  CustomVpcPeeringConnectionId:
+    Type: String
+    Description: The ID of a VPC peering connection.
+    Default: pcx-0b233ff1bcabff7b1
+
+  CustomCidr:
+    Type: String
+    Description: Custom CIDR block
+    Default: 172.16.112.0/20
+
+  TgwCustomCIDR:
+    Type: String
+    Description: Transitgateway CIDR block
+    Default: 10.191.11.26/31
+
+  TransitgatewayID:
+    Type: String
+    Description: Transit Gateway ID
+    Default: tgw-00deead881f63ca3f
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+Conditions:
+  IsProdEnvironment: !Equals [!Ref Environment, prod]
+
+Resources:
+
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCIDR
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-vpc
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-igw
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      InternetGatewayId: !Ref InternetGateway
+      VpcId: !Ref VPC
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [ 0, !GetAZs '' ]
+      CidrBlock: !Ref PublicSubnet1CIDR
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-public-az1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [ 1, !GetAZs  '' ]
+      CidrBlock: !Ref PublicSubnet2CIDR
+      MapPublicIpOnLaunch: true
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-public-az2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  PrivateSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [ 0, !GetAZs  '' ]
+      CidrBlock: !Ref PrivateSubnet1CIDR
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-private-az1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  PrivateSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [ 1, !GetAZs  '' ]
+      CidrBlock: !Ref PrivateSubnet2CIDR
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-private-az2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseSubnet1:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [ 0, !GetAZs  '' ]
+      CidrBlock: !Ref DatabaseSubnet1CIDR
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-database-az1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseSubnet2:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      AvailabilityZone: !Select [ 1, !GetAZs  '' ]
+      CidrBlock: !Ref DatabaseSubnet2CIDR
+      MapPublicIpOnLaunch: false
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-database-az2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  NatGateway1:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !Ref NatGateway1EIPAllocationId
+      SubnetId: !Ref PublicSubnet1
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-natgw-az1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  NatGateway2:
+    Type: AWS::EC2::NatGateway
+    Properties:
+      AllocationId: !Ref NatGateway2EIPAllocationId
+      SubnetId: !Ref PublicSubnet2
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-natgw-az2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-public-rt1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DefaultPublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnet1RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnet1
+
+  PublicSubnet2RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      SubnetId: !Ref PublicSubnet2
+
+  PrivateRouteTable1:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-private-az1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DefaultPrivateRoute1:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable1
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway1
+  
+  VPCPeeringPrivateRoute1:
+    Type: AWS::EC2::Route
+    Condition: IsProdEnvironment
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable1
+      DestinationCidrBlock: !Ref CustomCidr
+      VpcPeeringConnectionId: !Ref CustomVpcPeeringConnectionId
+
+  PrivateSubnet1RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable1
+      SubnetId: !Ref PrivateSubnet1
+
+  PrivateRouteTable2:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-private-az2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DefaultPrivateRoute2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable2
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway2
+
+  PrivateSubnet2RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref PrivateRouteTable2
+      SubnetId: !Ref PrivateSubnet2
+
+  DatabaseRouteTable1:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-database-az1
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseSubnet1RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable1
+      SubnetId: !Ref DatabaseSubnet1
+
+  NATDatabaseRoute1:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable1
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway1
+
+  TransitDatabaseRoute1:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable1
+      DestinationCidrBlock: !Ref TgwCustomCIDR
+      TransitGatewayId: !Ref TransitgatewayID
+
+  DatabaseRouteTable2:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref VPC
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-database-az2
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  DatabaseSubnet2RouteTableAssociation:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable2
+      SubnetId: !Ref DatabaseSubnet2
+
+  NATDatabaseRoute2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable2
+      DestinationCidrBlock: 0.0.0.0/0
+      NatGatewayId: !Ref NatGateway2
+
+  TransitDatabaseRoute2:
+    Type: AWS::EC2::Route
+    Properties:
+      RouteTableId: !Ref DatabaseRouteTable2
+      DestinationCidrBlock: !Ref TgwCustomCIDR
+      TransitGatewayId: !Ref TransitgatewayID
+
+  NoIngressSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub lh-${Environment}-sg-noingress
+      GroupDescription: Security group with no ingress rule
+      VpcId: !Ref VPC
+
+  SecretsManagerEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Interface
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.secretsmanager
+      VpcId: !Ref VPC
+      SubnetIds:
+        - !Ref PrivateSubnet1
+        - !Ref PrivateSubnet2
+      SecurityGroupIds:
+        - !Ref SecretsManagerSecurityGroup
+
+  SecretsManagerSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub lh-${Environment}-sm-securitygroup
+      GroupDescription: Security group for AWS Secrets Manager VPC Endpoint
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - Description: Allow everything from the VPC
+          FromPort: 0
+          ToPort: 65535
+          IpProtocol: tcp
+          CidrIp: !Ref VpcCIDR
+
+  SecretsManagerSecurityGroupSelfReference:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow everything from the secrets manager endpoint
+      FromPort: 0
+      ToPort: 65535
+      IpProtocol: tcp
+      SourceSecurityGroupId: !Ref SecretsManagerSecurityGroup
+      GroupId: !Ref SecretsManagerSecurityGroup
+
+  S3VpcGatewayEndpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcEndpointType: Gateway
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      VpcId: !Ref VPC
+      RouteTableIds:
+        - !Ref PrivateRouteTable1
+        - !Ref PrivateRouteTable2
+        - !Ref DatabaseRouteTable1
+        - !Ref DatabaseRouteTable2
+
+  S3VpcEndpointSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub lh-${Environment}-s3-securitygroup
+      GroupDescription: Security group for AWS S3 VPC Endpoint
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - Description: Allow everything from the VPC
+          FromPort: 0
+          ToPort: 65535
+          IpProtocol: tcp
+          CidrIp: !Ref VpcCIDR
+
+  S3VpcEndpointSecurityGroupSelfReference:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow everything from the S3 private endpoint
+      FromPort: 0
+      ToPort: 65535
+      IpProtocol: tcp
+      SourceSecurityGroupId: !Ref S3VpcEndpointSecurityGroup
+      GroupId: !Ref S3VpcEndpointSecurityGroup
+          
+  VpcIdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the VPC ID
+      Name: !Ref VpcIdParameterName
+      Value: !Ref VPC
+      Tags:
+        Name: !Ref VpcIdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  VpcCidrParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the VPC ID
+      Name: !Ref VpcCidrParameterName
+      Value: !Ref VpcCIDR
+      Tags:
+        Name: !Ref VpcCidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PublicSubnet1CidrParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the public subnet ID in AZ1
+      Name: !Ref PublicSubnet1CidrParameterName
+      Value: !Ref PublicSubnet1CIDR
+      Tags:
+        Name: !Ref PublicSubnet1CidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PublicSubnet2NameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the public subnet ID in AZ2
+      Name: !Ref PublicSubnet2CidrParameterName
+      Value: !Ref PublicSubnet2CIDR
+      Tags:
+        Name: !Ref PublicSubnet2CidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PrivateSubnet1NameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the private subnet ID in AZ1
+      Name: !Ref PrivateSubnet1CidrParameterName
+      Value: !Ref PrivateSubnet1CIDR
+      Tags:
+        Name: !Ref PrivateSubnet1CidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PrivateSubnet2CidrParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the private subnet ID in AZ2
+      Name: !Ref PrivateSubnet2CidrParameterName
+      Value: !Ref PrivateSubnet2CIDR
+      Tags:
+        Name: !Ref PrivateSubnet2CidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DatabaseSubnet1CidrParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the database subnet ID in AZ1
+      Name: !Ref DatabaseSubnet1CidrParameterName
+      Value: !Ref DatabaseSubnet1CIDR
+      Tags:
+        Name: !Ref DatabaseSubnet1CidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DatabaseSubnet2CidrParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the database subnet ID in AZ2
+      Name: !Ref DatabaseSubnet2CidrParameterName
+      Value: !Ref DatabaseSubnet2CIDR
+      Tags:
+        Name: !Ref DatabaseSubnet2CidrParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PublicSubnet1IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the public subnet ID in AZ1
+      Name: !Ref PublicSubnet1IdParameterName
+      Value: !Ref PublicSubnet1
+      Tags:
+        Name: !Ref PublicSubnet1IdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PublicSubnet2IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the public subnet ID in AZ2
+      Name: !Ref PublicSubnet2IdParameterName
+      Value: !Ref PublicSubnet2
+      Tags:
+        Name: !Ref PublicSubnet2IdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PrivateSubnet1IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the private subnet ID in AZ1
+      Name: !Ref PrivateSubnet1IdParameterName
+      Value: !Ref PrivateSubnet1
+      Tags:
+        Name: !Ref PrivateSubnet1IdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  PrivateSubnet2IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the private subnet ID in AZ2
+      Name: !Ref PrivateSubnet2IdParameterName
+      Value: !Ref PrivateSubnet2
+      Tags:
+        Name: !Ref PrivateSubnet2IdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DatabaseSubnet1IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the database subnet ID in AZ1
+      Name: !Ref DatabaseSubnet1IdParameterName
+      Value: !Ref DatabaseSubnet1
+      Tags:
+        Name: !Ref DatabaseSubnet1IdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DatabaseSubnet2IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the database subnet ID in AZ2
+      Name: !Ref DatabaseSubnet2IdParameterName
+      Value: !Ref DatabaseSubnet2
+      Tags:
+        Name: !Ref DatabaseSubnet2IdParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DatabaseRouteTable1IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the database route table ID in AZ1
+      Name: !Ref DatabaseRouteTable1ParameterName
+      Value: !Ref DatabaseRouteTable1
+      Tags:
+        Name: !Ref DatabaseRouteTable1ParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  DatabaseRouteTable2IdParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the database route table ID in AZ2
+      Name: !Ref DatabaseRouteTable2ParameterName
+      Value: !Ref DatabaseRouteTable2
+      Tags:
+        Name: !Ref DatabaseRouteTable2ParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  SecretsManagerSecurityGroupParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the security group ID assigned to the AWS Secrets Manager VPC endpoint
+      Name: !Ref SecretsManagerVpcEndpointSecurityGroupParameterName
+      Value: !Ref SecretsManagerSecurityGroup
+      Tags:
+        Name: !Ref SecretsManagerVpcEndpointSecurityGroupParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  S3VpcEndpointSecurityGroupParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the security group ID assigned to the AWS S3 VPC endpoint
+      Name: !Ref S3VpcEndpointSecurityGroupParameterName
+      Value: !Ref S3VpcEndpointSecurityGroup
+      Tags:
+        Name: !Ref S3VpcEndpointSecurityGroupParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+Outputs:
+
+  VPC:
+    Description: The VPC ID
+    Value: !Ref VPC
+
+  VpcCIDR:
+    Description: The VPC VIDR range
+    Value: !Ref VpcCIDR
+
+  PublicSubnets:
+    Description: A list of the public subnets
+    Value: !Join [ ",", [ !Ref PublicSubnet1, !Ref PublicSubnet2 ]]
+
+  PrivateSubnets:
+    Description: A list of the private subnets
+    Value: !Join [ ",", [ !Ref PrivateSubnet1, !Ref PrivateSubnet2 ]]
+
+  PublicSubnet1:
+    Description: A reference to the public subnet in the 1st Availability Zone
+    Value: !Ref PublicSubnet1
+
+  PublicSubnet2:
+    Description: A reference to the public subnet in the 2nd Availability Zone
+    Value: !Ref PublicSubnet2
+
+  PrivateSubnet1:
+    Description: A reference to the private subnet in the 1st Availability Zone
+    Value: !Ref PrivateSubnet1
+
+  PrivateSubnet2:
+    Description: A reference to the private subnet in the 2nd Availability Zone
+    Value: !Ref PrivateSubnet2
+
+  DatabaseSubnet1:
+    Description: A reference to the database subnet in the 1st Availability Zone
+    Value: !Ref DatabaseSubnet1
+
+  DatabaseSubnet2:
+    Description: A reference to the database subnet in the 2nd Availability Zone
+    Value: !Ref DatabaseSubnet2
+
+  NoIngressSecurityGroup:
+    Description: Security group with no ingress rule
+    Value: !Ref NoIngressSecurityGroup

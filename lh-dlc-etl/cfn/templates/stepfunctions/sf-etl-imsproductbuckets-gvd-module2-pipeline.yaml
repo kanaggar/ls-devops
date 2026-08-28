@@ -1,0 +1,111 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-imsproductbuckets-gvd-module2-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: !Sub |
+          {
+            "Comment": "A description of my state machine",
+            "StartAt": "Workflow started successfully",
+            "States": {
+              "Workflow started successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "STARTED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-gvd-module2-imsproductbuckets-pipeline",
+                    "--app_name": "GVD_MODULE2_IMSPRODUCTBUCKETS_PIPELINE_SUCCESS_NOTIFICATION_START"
+                  }
+                },
+                "Next": "GVD Module 2 IMS Product Buckets Bronze Load"
+              },
+              "GVD Module 2 IMS Product Buckets Bronze Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile",
+                  "Arguments": {
+                    "--config_key": "citrix-gvd-module2-ims-product-buckets_bronze_load"
+                  }
+                },
+                "Next": "GVD Module 2 IMS Product Buckets Silver Load"
+              },
+              "GVD Module 2 IMS Product Buckets Silver Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-silver-${DataProductName}-gj-gvd-module2",
+                  "Arguments": {
+                    "--config_key": "citrix-gvd-module2-ims-product-buckets-silver_load"
+                  }
+                },
+                "Next": "GVD Module 2 IMS Product Buckets Truncate Gold"
+              },
+              "GVD Module 2 IMS Product Buckets Truncate Gold": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix-gvd-module2-truncate-bs_lfs_product_buckets-proc_call"
+                  }
+                },
+                "Next": "GVD Module 2 IMS Product Buckets Gold Load"
+              },
+              "GVD Module 2 IMS Product Buckets Gold Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                  "Arguments": {
+                    "--config_key": "citrix-gvd-module2-ims-product-buckets-gold_load"
+                  }
+                },
+                "Next": "GVD Module 2 IMS Product Bucket Historical Load"
+              },
+              "GVD Module 2 IMS Product Bucket Historical Load": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                  "Arguments": {
+                    "--config_key": "redshift-citrix-stg-gvd-module2-lfs_product_buckets-proc_call"
+                  }
+                },
+                "Next": "Workflow ended successfully"
+              },
+              "Workflow ended successfully": {
+                "Type": "Task",
+                "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                "Parameters": {
+                  "JobName": "lh-${Environment}-gj-success-notification",
+                  "Arguments": {
+                    "--ENV": "${Environment}",
+                    "--job_name": "lh-${Environment}-gj-success-notification",
+                    "--action": "ENDED_SUCCESSFULLY",
+                    "--wf_name": "lh-${Environment}-${DataProductName}-sf-etl-gvd-module2-imsproductbuckets-pipeline",
+                    "--app_name": "GVD_MODULE2_IMSPRODUCTBUCKETS_PIPELINE_SUCCESS_NOTIFICATION_END"
+                  }
+                },
+                "End": true
+              }
+            }
+          }

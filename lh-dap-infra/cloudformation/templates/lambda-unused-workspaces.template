@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: 2010-09-09
+Description: "Creates a Lambda function and its execution role with specified permissions."
+ 
+Parameters:
+  Environment:
+    Type: String
+    Description: "The Environment name"
+    Default: nonprod
+
+  ObjectKey:
+    Type: String
+    Description: "The arn of code zip file places in s3"
+    Default: unused_workspaces_non_prod.zip    
+
+Resources:
+  LambdaExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-unused-workspace-lambda-executionrole
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - lambda.amazonaws.com
+            Action:
+              - sts:AssumeRole
+
+      Policies:
+        - PolicyName: LambdaBasicExecution
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogGroup
+                Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:*"
+ 
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/lh-${Environment}-unused-workspace-lambda:*"
+        
+        - PolicyName: WorkspaceAndSES
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: "VisualEditor0"
+                Effect: Allow
+                Action:
+                  - workspaces:DescribeWorkspacesConnectionStatus
+                  - workspaces:DescribeWorkspaces
+                  - ses:SendEmail
+                Resource: "*"
+ 
+        - PolicyName: LambdaCodeAccess
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:GetObject
+                Resource: !Sub "arn:aws:s3:::lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/${ObjectKey}"
+ 
+  UnusedWorkspaceLambda:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub lh-${Environment}-unused-workspace-lambda
+      Role: !GetAtt LambdaExecutionRole.Arn
+      Handler: unused_workspaces.lambda_handler
+      Runtime: python3.12
+      Code:
+        S3Bucket: !Sub lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}
+        S3Key: !Sub dlcApp/utilities/${ObjectKey}
+      Timeout: 900
+      MemorySize: 128
+      Environment:
+        Variables:
+          ENV: !Ref Environment
+ 
+Outputs:
+  LambdaFunctionName:
+    Description: "Name of the Lambda Function"
+    Value: !Ref UnusedWorkspaceLambda

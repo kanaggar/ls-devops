@@ -1,0 +1,67 @@
+{
+    "Parameters": {
+        "Environment": {
+            "Type": "String",
+            "Description": "This is a sample parameter for environment",
+            "Default": "nonprod"
+        },
+        "DataProductName": {
+            "Type": "String",
+            "Description": "This is a sample parameter for Data Product Name",
+            "Default": "dlc"
+        }
+    },
+    "Resources": {
+        "pythonshell": {
+            "Type": "AWS::Glue::Job",
+            "Properties": {
+                "Command": {
+                    "Name": "pythonshell",
+                    "PythonVersion": "3.9",
+                    "ScriptLocation": {
+                        "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/gold/lh-gold-dlc-gj-jde-proc-call-adhoc.py"
+                    }
+                },
+                "Connections": {
+                    "Connections": [
+                        {
+                            "Fn::Sub": "lh-${Environment}-gdc-dwh-redshift"
+                        }
+                    ]
+                },
+                "DefaultArguments": {
+                    "--JOB_NAME": { "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc" },
+                    "--config_key": "jde_adhoc_job_s3_query_config_proc_call",
+                    "--app_name": "JDE_TO_REDSHIFT_ADHOC_S3_QUERY",
+					"--target_table_name":"emea_self_service.stg_jde_ss_emea_belgium",
+					"--proc_name": "dwh.stg_jde_ss_emea_belgium()",
+                    "--additional-python-modules": "psycopg2-binary==2.9.3",
+                    "--SSM_PARAMETER_NAME": { "Fn::Sub": "/redshift/${Environment}/jdbc-connection-url" },
+                    "--extra-py-files": { "Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/dlcApp/utilities/utility_modules.py" },
+                    "--job-language": "python",
+                    "--ENV": { "Fn::Sub": "${Environment}" }
+                },
+                "Description": "To Run procedures from Redshift for JDE",
+                "ExecutionClass": "STANDARD",
+                "ExecutionProperty": {
+                    "MaxConcurrentRuns": 36
+                },
+                "GlueVersion": "3.0",
+                "MaxCapacity": 0.0625,
+                "MaxRetries": 0,
+                "Name": {
+                    "Fn::Sub": "lh-${Environment}-gold-${DataProductName}-gj-jde-proc-call-adhoc"
+                },
+                "Role": {
+                    "Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-gold-iam-glue-rw-role"
+                },
+                "Timeout": 500,
+                "Tags": {
+                    "ENV": {
+                        "Fn::Sub": "${Environment}"
+                    }
+                }
+            }
+        }
+    }
+}

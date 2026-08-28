@@ -1,0 +1,102 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Role to allow S3 data access from bronze layer
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  BronzeInboundReadOnlyRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift read/write role name
+    Default: /iam/bronze-layer/inbound-ro-role/nonprod/name
+
+  BronzeInboundReadOnlyRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift read/write role ARN
+    Default: /iam/bronze-layer/inbound-ro-role/nonprod/arn
+
+  BronzeInboundBucketArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The bronze layer inbound data S3 bucket ARN
+    Default: /s3/bronze-layer/inbound/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  BronzeInboundReadOnlyRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-bronze-iam-inbound-ro-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - glue.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide read-only access to S3 bronze inbound data
+      Policies:
+        - PolicyName: BronzeInboundPolicy
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+            - Effect: Allow
+              Action:
+              - s3:Get*
+              - s3:List*
+              - s3:Describe*
+              Resource:
+              - !Ref BronzeInboundBucketArn
+              - !Sub ['${bronzeInboundBucketArn}/*', bronzeInboundBucketArn: !Ref BronzeInboundBucketArn]
+
+  BronzeInboundReadOnlyRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer S3 inbound read-only role name
+      Name: !Ref BronzeInboundReadOnlyRoleNameParameterName
+      Value: !Ref BronzeInboundReadOnlyRole
+      Tags:
+        Name: !Ref BronzeInboundReadOnlyRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  BronzeInboundReadOnlyRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the bronze layer S3 inbound read-only role ARN
+      Name: !Ref BronzeInboundReadOnlyRoleArnParameterName
+      Value: !GetAtt BronzeInboundReadOnlyRole.Arn
+      Tags:
+        Name: !Ref BronzeInboundReadOnlyRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Bronze layer S3 inbound read-only role name
+    Value: !GetAtt BronzeInboundReadOnlyRole.Arn
+
+  RoleName:
+    Description: Bronze layer S3 inbound read-only role ARN
+    Value: !Ref BronzeInboundReadOnlyRole

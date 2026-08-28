@@ -1,0 +1,18 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "GlueReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/bronze-layer/glue-rw-role/preprod/name"
+  },
+  {
+    "ParameterKey": "GlueReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/bronze-layer/glue-rw-role/preprod/arn"
+  },
+  {
+    "ParameterKey": "JdeConfigsBucketArnSSMParameter",
+    "ParameterValue": "/s3/config/jde/preprod/arn"
+  }
+]

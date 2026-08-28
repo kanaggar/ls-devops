@@ -1,0 +1,50 @@
+{
+"Parameters":
+   {
+    "DataProductName": {
+      "Type": "String",
+      "Description": "This is a sample parameter for Data Product Name",
+      "Default": "gtn"
+    },
+    "Environment": {
+      "Type": "String",
+      "Description": "This is a sample parameter",
+      "Default": "nonprod"
+    }
+  },
+   "Resources":{
+      "pythonshell":{
+         "Type":"AWS::Glue::Job",
+         "Properties":{
+            "Command":{
+               "Name":"pythonshell",
+               "PythonVersion":"3.9",
+               "ScriptLocation":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/sample_code.py"}
+            },
+            "Connections":{"Connections":[{"Fn::Sub":"lh-${Environment}-gdc-aurora-postgres"}]},
+            "DefaultArguments":{
+               "--JOB_NAME":{"Fn::Sub": "lh-${Environment}-${DataProductName}-gj-layer-source-subject-name-if-any"},
+               "--ENV":{"Fn::Sub": "${Environment}"},
+               "--TempDir":{"Fn::Sub":"s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/temporary/"},
+               "--additional-python-modules":"psycopg2-binary==2.9.3",
+               "--enable-glue-datacatalog":"false",
+               "--enable-job-insights":"false",
+               "--extra-py-files":{"Fn::Sub": "s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/code1.py,s3://lh-${Environment}-gj-script-${AWS::Region}-${AWS::AccountId}/gtnApp/utilities/code2.py"},
+               "--job-language":"python"
+            },
+            "Description":"",
+            "ExecutionClass":"STANDARD",
+            "ExecutionProperty":{
+               "MaxConcurrentRuns":1
+            },
+            "GlueVersion":"3.0",
+            "MaxCapacity":0.0625,
+            "MaxRetries":0,
+            "Name":{"Fn::Sub": "lh-${Environment}-silver-${DataProductName}-gj-source-subject-name-if-any"},
+            "Role":{"Fn::Sub": "arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-silver-iam-glue-rw-role"},
+            "Timeout":100,
+            "Tags" : {"ENV":{"Fn::Sub": "${Environment}"}}
+         }
+      }
+   }
+}

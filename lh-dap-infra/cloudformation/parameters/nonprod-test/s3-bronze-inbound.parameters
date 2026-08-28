@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "BronzeInboundBucketNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/inbound/nonprod-test/name"
+  },
+  {
+    "ParameterKey": "BronzeInboundBucketArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/inbound/nonprod-test/arn"
+  }
+]

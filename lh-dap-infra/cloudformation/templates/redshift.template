@@ -1,0 +1,230 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Redshift cluster for Data Lake Consolidation
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  DatabaseName:
+    Type: String
+    Description: Database name
+    Default: nonprod-dlc
+
+  MasterUsername:
+    Type: String
+    Description: Master user name for Redshift
+    Default: admin
+
+  RedshiftNodeCount:
+    Type: Number
+    Description: Number of Redshift nodes
+    Default: 1
+    MinValue: 1
+    ConstraintDescription: Must be a number greater or equal to 1
+
+  RedShiftPort:
+    Type: Number
+    Description: The port Redshift listens for incoming requests
+    Default: 5439
+
+  VpcId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The VPC ID where the RDS cluster is deployed
+    Default: /vpc/nonprod/id
+
+  DatabaseSubnetIdAZ1:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet in AZ1 to assign the cluster
+    Default: /vpc/subnet/nonprod/database-az1/id
+
+  DatabaseSubnetIdAZ2:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The private subnet in AZ1 to assign the cluster
+    Default: /vpc/subnet/nonprod/database-az2/id
+
+  RedshiftRoleArn:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The ARN of the service role to assign to redshift
+    Default: /iam/silver-layer/redshift-rw-role/nonprod/arn
+  
+  RedhshiftSpectrumRoleArn:
+    Type: 'AWS::SSM::Parameter::Value<String>'
+    Description: ARN for Redshift spectrum IAM Role.
+    Default: /iam/bronze-layer/redshift-spectrum-role/arn
+
+  GlueSecurityGroupId:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The name of the SSM parameter to store the security group id assigned to the AWS Glue data connections
+    Default: /glue/security-group/nonprod/id
+
+  SecurityGroupParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the ID of the security group assigned to AWS Redshift cluster
+    Default: /redshift/security-group/nonprod/id
+
+  JdbcConnectionUrlParameterName:
+    Type: String
+    Description: The name of the SSM parameter to store the Redshift JDBC connection URL
+    Default: /redshift/nonprod/jdbc-connection-url
+
+  WorkspacesVpcCidr:
+    Type: "AWS::SSM::Parameter::Value<String>"
+    Description: The CIDR space of the Workspaces VPC
+    Default: /workspaces/vpc/nonprod/cidr
+
+  TableauVpcCidr:
+    Type: String
+    Description: The CIDR space of the Workspaces VPC
+    Default: 172.16.80.0/20
+
+  IDAVpcCidr:
+    Type: String
+    Description: CIDR space for IDA
+    Default: 10.191.11.28/31
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Conditions:
+  SingleNode: !Equals [ !Ref RedshiftNodeCount, 1 ]
+  IsProd: !Equals [ !Ref Environment, prod ]
+
+
+Resources:
+
+  RedshiftMasterSecret:
+    Type: AWS::SecretsManager::Secret
+    Properties:
+      Name: !Sub lh-${Environment}-sm-redshift-master
+      GenerateSecretString:
+        SecretStringTemplate: !Sub '{"username": "${MasterUsername}"}'
+        GenerateStringKey: 'password'
+        PasswordLength: 16
+        ExcludeCharacters: '"@/\'''
+
+  RedshiftCluster:
+    Type: AWS::Redshift::Cluster
+    Properties:
+      Encrypted: true
+      ClusterIdentifier: !Sub lh-${Environment}-redshift-${AWS::Region}
+      ClusterSubnetGroupName: !Ref RedshiftClusterSubnetGroup
+      ClusterType: !If [ SingleNode, single-node, multi-node ]
+      NumberOfNodes: !If [ SingleNode, !Ref 'AWS::NoValue', !Ref RedshiftNodeCount ]
+      DBName: !Ref DatabaseName
+      MasterUserPassword: !Join ['', ['{{resolve:secretsmanager:', !Ref RedshiftMasterSecret, ':SecretString:password}}' ]]
+      MasterUsername: !Ref MasterUsername
+      PubliclyAccessible: false
+      NodeType: ra3.xlplus
+      EnhancedVpcRouting: true
+      Port: !Ref RedShiftPort
+      VpcSecurityGroupIds:
+        - !Ref RedshiftSecurityGroup
+      IamRoles:
+        - !Ref RedshiftRoleArn
+        - !Ref RedhshiftSpectrumRoleArn
+      PreferredMaintenanceWindow: Sun:09:15-Sun:09:45
+
+  RedshiftClusterSubnetGroup:
+    Type: AWS::Redshift::ClusterSubnetGroup
+    Properties:
+      Description: Cluster subnet group
+      SubnetIds:
+        - !Ref DatabaseSubnetIdAZ1
+        - !Ref DatabaseSubnetIdAZ2
+
+  RedshiftSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: !Sub lh-${Environment}-redshift-securitygroup
+      GroupDescription: !Sub Allow access to RedShift port ${RedShiftPort}
+      VpcId: !Ref VpcId
+
+  InternalSecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow all TCP traffic from security group members
+      IpProtocol: tcp
+      FromPort: 0
+      ToPort: 65535
+      SourceSecurityGroupId: !Ref RedshiftSecurityGroup
+      GroupId: !Ref RedshiftSecurityGroup
+
+  GlueSecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow access from the platform AWS Glue data connector security group
+      IpProtocol: tcp
+      FromPort: !Ref RedShiftPort
+      ToPort: !Ref RedShiftPort
+      SourceSecurityGroupId: !Ref GlueSecurityGroupId
+      GroupId: !Ref RedshiftSecurityGroup
+
+  WorkspacesSecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow access from the workspaces VPC
+      IpProtocol: tcp
+      FromPort: !Ref RedShiftPort
+      ToPort: !Ref RedShiftPort
+      CidrIp: !Ref WorkspacesVpcCidr
+      GroupId: !Ref RedshiftSecurityGroup
+
+  TableauSecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow access from the Tableau VPC
+      IpProtocol: tcp
+      FromPort: !Ref RedShiftPort
+      ToPort: !Ref RedShiftPort
+      CidrIp: !Ref TableauVpcCidr
+      GroupId: !Ref RedshiftSecurityGroup
+
+  IDASecurityGroupIngress:
+    Type: AWS::EC2::SecurityGroupIngress
+    Properties:
+      Description: Allow access from IDA
+      IpProtocol: tcp
+      FromPort: !Ref RedShiftPort
+      ToPort: !Ref RedShiftPort
+      CidrIp: !Ref IDAVpcCidr
+      GroupId: !Ref RedshiftSecurityGroup
+
+  JdbcConnectionUrlParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the Redshift JDBC connection URL
+      Name: !Ref JdbcConnectionUrlParameterName
+      Value: !Join
+        - ""
+        - - 'jdbc:redshift://'
+          - !GetAtt RedshiftCluster.Endpoint.Address
+          - ':'
+          - !Ref RedShiftPort
+          - '/'
+          - !Ref DatabaseName
+      Tags:
+        Name: !Ref JdbcConnectionUrlParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+Outputs:
+
+  RedshiftClusterEndpointAddress:
+    Description: Redshift Cluster Endpoint Address
+    Value: !GetAtt RedshiftCluster.Endpoint.Address
+
+  RedshiftClusterEndpoint:
+    Description: Redshift Cluster Endpoint
+    Value: !GetAtt JdbcConnectionUrlParameter.Value

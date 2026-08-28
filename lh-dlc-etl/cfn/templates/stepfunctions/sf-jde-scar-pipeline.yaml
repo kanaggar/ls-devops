@@ -1,0 +1,412 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for Step Function workflow to orchestrate tables comparison pipeline (SFE India)
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  TablesComparePipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-jde-scar-pipeline
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString:
+        !Sub |
+            {
+              "Comment": "A description of my state machine",
+              "StartAt": "WORKFLOW STARTED SUCCESSFULLY",
+              "States": {
+                "WORKFLOW STARTED SUCCESSFULLY": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gj-success-notification",
+                    "Arguments": {
+                      "--ENV": "${Environment}",
+                      "--job_name": "lh-${Environment}-gj-success-notification",
+                      "--action": "STARTED_SUCCESSFULLY",
+                      "--wf_name": "lh-${Environment}-dlc-sf-etl-jde-scar-pipeline",
+                      "--app_name": "JDE_SCAR_LOAD_PIPELINE_SUCCESS_NOTIFICATION_START"
+                    }
+                  },
+                  "Next": "Parallel"
+                },
+                "Parallel": {
+                  "Type": "Parallel",
+                  "Branches": [
+                    {
+                      "StartAt": "AddressBookMaster",
+                      "States": {
+                        "AddressBookMaster": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-AddressBookMaster-Incremental"
+                          },
+                          "Next": "AssetMaster"
+                        },
+                        "AssetMaster": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-AssetMaster"
+                          },
+                          "Next": "CurrencyExchangeRates"
+                        },
+                        "CurrencyExchangeRates": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-CurrencyExchangeRates"
+                          },
+                          "Next": "ItemLocation"
+                        },
+                        "ItemLocation": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ItemLocation"
+                          },
+                          "Next": "PlannedOrder"
+                        },
+                        "PlannedOrder": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-PlannedOrder"
+                          },
+                          "Next": "PLMRegistrationDetails"
+                        },
+                        "PLMRegistrationDetails": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-PLMRegistrationDetails"
+                          },
+                          "Next": "UserdefinedCodes"
+                        },
+                        "UserdefinedCodes": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-UserdefinedCodes"
+                          },
+                          "Next": "IndependentDemand"
+                        },
+                        "IndependentDemand": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-IndependentDemand"
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "AddressbyDate",
+                      "States": {
+                        "AddressbyDate": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-AddressbyDate-Incremental"
+                          },
+                          "Next": "BillOfMaterial"
+                        },
+                        "BillOfMaterial": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-BillOfMaterial"
+                          },
+                          "Next": "HoursAndQuantities"
+                        },
+                        "HoursAndQuantities": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-HoursAndQuantities-Incremental"
+                          },
+                          "Next": "ItemUOMConversions"
+                        },
+                        "ItemUOMConversions": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ItemUOMConversions"
+                          },
+                          "Next": "PLMHeader"
+                        },
+                        "PLMHeader": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-PLMHeader"
+                          },
+                          "Next": "ScheduledReceipt"
+                        },
+                        "ScheduledReceipt": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ScheduledReceipt"
+                          },
+                          "Next": "WorkOrderMaster"
+                        },
+                        "WorkOrderMaster": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-WorkOrderMaster-Incremental"
+                          },
+                          "Next": "ReceiptRoutingLedger"
+                        },
+                        "ReceiptRoutingLedger": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ReceiptRoutingLedger-Incremental"
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "APSInventoryTarget",
+                      "States": {
+                        "APSInventoryTarget": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-APSInventoryTarget"
+                          },
+                          "Next": "ConsensusForecast"
+                        },
+                        "ConsensusForecast": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ConsensusForecast"
+                          },
+                          "Next": "ItemBranch"
+                        },
+                        "ItemBranch": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ItemBranch"
+                          },
+                          "Next": "MRPRequirements"
+                        },
+                        "MRPRequirements": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-MRPRequirements"
+                          },
+                          "Next": "PLMCountries"
+                        },
+                        "PLMCountries": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-PLMCountries"
+                          },
+                          "Next": "SourceMaster"
+                        },
+                        "SourceMaster": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-SourceMaster"
+                          },
+                          "Next": "ItemMaster"
+                        },
+                        "ItemMaster": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ItemMaster"
+                          },
+                          "Next": "ForecastDetail"
+                        },
+                        "ForecastDetail": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ForecastDetail"
+                          },
+                          "End": true
+                        }
+                      }
+                    },
+                    {
+                      "StartAt": "ASNTransactional",
+                      "States": {
+                        "ASNTransactional": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ASNTransactional-Incremental"
+                          },
+                          "Next": "CostComponents"
+                        },
+                        "CostComponents": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-CostComponents-Incremental"
+                          },
+                          "Next": "ItemLedger"
+                        },
+                        "ItemLedger": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-ItemLedger-Incremental"
+                          },
+                          "Next": "PartCustomer"
+                        },
+                        "PartCustomer": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-PartCustomer"
+                          },
+                          "Next": "PLMItemHierarchy"
+                        },
+                        "PLMItemHierarchy": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-PLMItemHierarchy"
+                          },
+                          "Next": "TailCodeControlDetail"
+                        },
+                        "TailCodeControlDetail": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-TailCodeControlDetail"
+                          },
+                          "Next": "POShipmentTracking4PL"
+                        },
+                        "POShipmentTracking4PL": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-POShipmentTracking4PL"
+                          },
+                          "Next": "HistoricalDemandActual"
+                        },
+                        "HistoricalDemandActual": {
+                          "Type": "Task",
+                          "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                          "Parameters": {
+                            "JobName": "data-copy-redshift-2-sql-server-HistoricalDemandActual"
+                          },
+                          "End": true
+                        }
+                      }
+                    }
+                  ],
+                  "Next": "Forecast"
+                },
+                "Forecast": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-Forecast"
+                  },
+                  "Next": "SalesOrderDetails"
+                },
+                "SalesOrderDetails": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-SalesOrderDetails-Incremental"
+                  },
+                  "Next": "Accounts_Receivable"
+                },
+                "Accounts_Receivable": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-Accounts_Receivable"
+                  },
+                  "Next": "generalledgerdetail"
+                },
+                "generalledgerdetail": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-generalledgerdetail-Incremental"
+                  },
+                  "Next": "PurchaseOrderDetails"
+                },
+                "PurchaseOrderDetails": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-PurchaseOrderDetails-Incremental"
+                  },
+                  "Next": "PurchaseOrderReceiver"
+                },
+                "PurchaseOrderReceiver": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-PurchaseOrderReceiver-Incremental"
+                  },
+                  "Next": "LotMaster"
+                },
+                "LotMaster": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-LotMaster-Incremental"
+                  },
+                  "Next": "WorkOrderRouting"
+                },
+                "WorkOrderRouting": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-WorkOrderRouting"
+                  },
+                  "Next": "PLMCustomerHierarchy"
+                },
+                "PLMCustomerHierarchy": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-PLMCustomerHierarchy"
+                  },
+                  "Next": "WorkOrderPartsList"
+                },
+                "WorkOrderPartsList": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "data-copy-redshift-2-sql-server-WorkOrderPartsList"
+                  },
+                  "Next": "Workflow ended successfully"
+                },
+                "Workflow ended successfully": {
+                  "Type": "Task",
+                  "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                  "Parameters": {
+                    "JobName": "lh-${Environment}-gold-dlc-gj-ses-notification"
+                  },
+                  "End": true
+                }
+              }
+            }

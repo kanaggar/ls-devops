@@ -1,0 +1,112 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: CloudFormation template for Step Function workflow to orchestrate DLC pipeline
+
+Parameters:
+  Environment:
+    Type: String
+    Default: nonprod
+    Description: "This is a sample parameter for environment"
+  DataProductName:
+    Type: String
+    Default: dlc
+    Description: "This is a sample parameter for Data Product Name"
+
+Resources:
+  DLCPipelineWorkflowStepFunction:
+    Type: AWS::StepFunctions::StateMachine
+    Properties:
+      StateMachineName: !Sub lh-${Environment}-${DataProductName}-sf-etl-lifescan-report-gvd-module4-pipeline-test
+      RoleArn: !Sub arn:aws:iam::${AWS::AccountId}:role/lh-${Environment}-iam-sf-exe-role
+      DefinitionString: !Sub |
+
+              {
+                "Comment": "A description of my state machine",
+                "StartAt": "Workflow started successfully",
+                "States": {
+                  "Workflow started successfully": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-gj-success-notification",
+                      "Arguments": {
+                        "--ENV": "${Environment}",
+                        "--job_name": "lh-${Environment}-gj-success-notification",
+                        "--action": "STARTED_SUCCESSFULLY",
+                        "--wf_name": "lh-${Environment}-${DataProductName}-sf-gvd-module4-lifescan-report",
+                        "--app_name": "GVD_MODULE4_LIFESCANREPORT_PIPELINE_SUCCESS_NOTIFICATION_START"
+                      }
+                    },
+                    "Next": "GVD Module 4 Lifescan Report Bronze Load"
+                  },
+                  "GVD Module 4 Lifescan Report Bronze Load": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-bronze-${DataProductName}-gj-citrix-latestfile-gvd4",
+                      "Arguments": {
+                        "--config_key": "citrix-gvd_module4_lifescan_report-bronze_load"
+                      }
+                    },
+                    "Next": "GVD Module 4 Lifescan Report Silver Load"
+                  },
+                  "GVD Module 4 Lifescan Report Silver Load": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-silver-${DataProductName}-gj-citrix-sliver-gvd-module4",
+                      "Arguments": {
+                        "--config_key": "citrix-gvd_module4_lifescan_report-silver_load"
+                      }
+                    },
+                    "Next": "GVD Module 4 Lifescan Report Gold Load"
+                  },
+                  "GVD Module 4 Lifescan Report Gold Load": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-loop",
+                      "Arguments": {
+                        "--config_key": "citrix-gvd_module4_lifescan_report-gold_load"
+                      }
+                    },
+                    "Next": "GVD Module 4 Lifescan Report Historical Load"
+                  },
+                  "GVD Module 4 Lifescan Report Historical Load": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                      "Arguments": {
+                        "--config_key": "redshift-citrix-stg-gvd_module4-lifescan_report-proc_call"
+                      }
+                    },
+                    "Next": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call"
+                  },
+                  "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-gold-${DataProductName}-gj-store-proc-call",
+                      "Arguments": {
+                        "--config_key": "redshift-product-mapping-nielsen-proc_call"
+                      }
+                    },
+                    "Next": "Workflow ended successfully"
+                  },
+                  "Workflow ended successfully": {
+                    "Type": "Task",
+                    "Resource": "arn:aws:states:::glue:startJobRun.sync",
+                    "Parameters": {
+                      "JobName": "lh-${Environment}-gj-success-notification",
+                      "Arguments": {
+                        "--ENV": "${Environment}",
+                        "--job_name": "lh-${Environment}-gj-success-notification",
+                        "--action": "ENDED_SUCCESSFULLY",
+                        "--wf_name": "lh-${Environment}-${DataProductName}-sf-gvd-module4-lifescan-report",
+                        "--app_name": "GVD_MODULE4_LIFESCANREPORT_PIPELINE_SUCCESS_NOTIFICATION_END"
+                      }
+                    },
+                    "End": true
+                  }
+                }
+              }

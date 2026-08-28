@@ -1,0 +1,109 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: SNS topic for operations support team
+
+Parameters:
+  Environment:
+    Type: String
+    Description: Deployment environment name (e.g. preprod, prod)
+    Default: nonprod
+
+  SNSTopicArnParameter:
+    Type: String
+    Description: SSM parameter to store sns topic ARN
+    Default: /sns/topic/operationssupport/nonprod/arn  
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+Resources:
+  OperationsSupportTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "lh-${Environment}-sns-topic-OperationsSupport"
+      DisplayName: !Sub "lh-${Environment}-sns-topic-OperationSupport"
+
+  OperationsSupportTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      PolicyDocument:
+        Statement:
+          - Sid: AllowCloudwatchEventstoPublish
+            Effect: Allow
+            Principal:
+              Service:
+                - events.amazonaws.com
+            Action: sns:Publish
+            Resource:
+              - !Ref OperationsSupportTopic
+      Topics:
+        - !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionDeepak:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: dmor@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionSanjiv:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: saneja0@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionDheeraj:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: dgaba@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionChitra:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: cnayak@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionFarooque:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: msiddiqu@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionAman:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: agupta01@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  OperationsSupportSubscriptionHimayat:
+    Type: AWS::SNS::Subscription
+    Properties:
+      Endpoint: hkhan@lifescan.com
+      Protocol: email
+      TopicArn: !Ref OperationsSupportTopic
+
+  TopicArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: SSM parameter to store sns topic ARN
+      Name: !Ref SNSTopicArnParameter
+      Value: !Ref OperationsSupportTopic
+      Tags:
+        Name: !Ref SNSTopicArnParameter
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+Outputs:
+  CreatedTopicARN:
+    Value: !Ref OperationsSupportTopic
+    Description: ARN of the newly created SNS topic

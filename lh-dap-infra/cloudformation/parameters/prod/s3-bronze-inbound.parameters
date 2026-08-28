@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "BronzeInboundBucketNameParameterName",
+    "ParameterValue": "/s3/bronze-layer/inbound/prod/name"
+  },
+  {
+    "ParameterKey": "BronzeInboundBucketArnParameterName",
+    "ParameterValue": "/s3/bronze-layer/inbound/prod/arn"
+  }
+]

@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "nonprod-test"
+  },
+  {
+    "ParameterKey": "OktaSamlIdpArn",
+    "ParameterValue": "/iam/saml/okta/nonprod-test/arn"
+  },
+  {
+    "ParameterKey": "DefaultAdmins",
+    "ParameterValue": "arn:aws:iam::711121657991:user/jhahn"
+  }
+]

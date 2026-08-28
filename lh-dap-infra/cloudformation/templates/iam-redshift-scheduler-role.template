@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+
+Description: Role to allow S3 data copies from silver layer to RedShift
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The application SDLC environment
+    Default: nonprod
+
+  RedshiftSchedulerRoleNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift scheduler role name
+    Default: /iam/redshift-scheduler-role/nonprod/name
+
+  RedshiftSchedulerRoleArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the redshift scheduler role ARN
+    Default: /iam/redshift-scheduler-role/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  RedshiftSchedulerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub lh-${Environment}-iam-redshift-scheduler-role
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - scheduler.redshift.amazonaws.com
+            Action:
+              - sts:AssumeRole
+      Description: Role to provide access to redshift
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonRedshiftFullAccess
+
+  RedshiftSchedulerRoleNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the redshift scheduler role name
+      Name: !Ref RedshiftSchedulerRoleNameParameterName
+      Value: !Ref RedshiftSchedulerRole
+      Tags:
+        Name: !Ref RedshiftSchedulerRole
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  RedshiftSchedulerRoleArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the gold layer scheduler role ARN
+      Name: !Ref RedshiftSchedulerRoleArnParameterName
+      Value: !GetAtt RedshiftSchedulerRole.Arn
+      Tags:
+        Name: !Ref RedshiftSchedulerRoleArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  RoleArn:
+    Description: Redshift scheduler role name
+    Value: !GetAtt RedshiftSchedulerRole.Arn
+
+  RoleName:
+    Description: Redshift scheduler role ARN
+    Value: !Ref RedshiftSchedulerRole

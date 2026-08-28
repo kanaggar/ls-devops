@@ -1,0 +1,87 @@
+AWSTemplateFormatVersion: 2010-09-09
+
+Description: S3 bucket that stores AWS Glue logs
+
+
+Parameters:
+
+  Environment:
+    Type: String
+    Description: The deployment environment
+    Default: nonprod
+
+  GlueLogsBucketNameParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue logs bucket name
+    Default: /s3/glue/logs/nonprod/name
+
+  GlueLogsBucketArnParameterName:
+    Type: String
+    Description: The name of the SSM Parameter that stores the AWS Glue logs bucket ARN
+    Default: /s3/glue/logs/nonprod/arn
+
+  OwnerTag:
+    Type: String
+    Description: The value to assign to the Owner tag
+    Default: ayuldash@lifescan.com
+
+
+Resources:
+
+  GlueLogsBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    Properties:
+      BucketName: !Sub lh-${Environment}-gj-logs-${AWS::Region}-${AWS::AccountId}
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Name
+          Value: !Sub lh-${Environment}-gj-logs-${AWS::Region}-${AWS::AccountId}
+        - Key: Environment
+          Value: !Ref Environment
+        - Key: Owner
+          Value: !Ref OwnerTag
+        - Key: Project
+          Value: DAP
+        - Key: BusinessUnit
+          Value: Finance
+
+  ArtifactBucketNameParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the AWS Glue logs bucket name
+      Name: !Ref GlueLogsBucketNameParameterName
+      Value: !Sub lh-${Environment}-gj-logs-${AWS::Region}-${AWS::AccountId}
+      Tags:
+        Name: !Ref GlueLogsBucketNameParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+  ArtifactBucketArnParameter:
+    Type: AWS::SSM::Parameter
+    Properties:
+      Type: String
+      Description: Stores the AWS Glue logs bucket ARN
+      Name: !Ref GlueLogsBucketArnParameterName
+      Value: !GetAtt GlueLogsBucket.Arn
+      Tags:
+        Name: !Ref GlueLogsBucketArnParameterName
+        Environment: !Ref Environment
+        Owner: !Ref OwnerTag
+        Project: DAP
+        BusinessUnit: Finance
+
+
+Outputs:
+
+  GlueLogsBucket:
+    Description: A reference to the AWS Glue logs bucket
+    Value: !Ref GlueLogsBucket
+
+  GlueLogsBucketArn:
+    Description: A reference to the AWS Glue logs bucket ARN
+    Value: !GetAtt GlueLogsBucket.Arn

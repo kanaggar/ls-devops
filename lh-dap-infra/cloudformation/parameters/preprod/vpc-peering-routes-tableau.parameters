@@ -1,0 +1,26 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "preprod"
+  },
+  {
+    "ParameterKey": "VpcId",
+    "ParameterValue": "/vpc/preprod/id"
+  },
+  {
+    "ParameterKey": "RouteTableId1",
+    "ParameterValue": "/vpc/subnet/preprod/route-table/database-az1/id"
+  },
+  {
+    "ParameterKey": "RouteTableId2",
+    "ParameterValue": "/vpc/subnet/preprod/route-table/database-az2/id"
+  },
+  {
+    "ParameterKey": "TableauVpcPeeringConnectionId",
+    "ParameterValue": "pcx-09295671bc267c0e0"
+  },
+  {
+    "ParameterKey": "TableauCidr",
+    "ParameterValue": "172.16.80.0/24"
+  }
+]

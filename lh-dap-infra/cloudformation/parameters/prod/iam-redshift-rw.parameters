@@ -1,0 +1,14 @@
+[
+  {
+    "ParameterKey": "Environment",
+    "ParameterValue": "prod"
+  },
+  {
+    "ParameterKey": "RedshiftReadWriteRoleNameParameterName",
+    "ParameterValue": "/iam/silver-layer/redshift-rw-role/prod/name"
+  },
+  {
+    "ParameterKey": "RedshiftReadWriteRoleArnParameterName",
+    "ParameterValue": "/iam/silver-layer/redshift-rw-role/prod/arn"
+  }
+]
